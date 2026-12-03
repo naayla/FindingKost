@@ -5,10 +5,6 @@ import '../models/category.dart';
 class FirebaseService {
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
 
-  // ---------------------------------------------------------------------------
-  // 1. KOST (Properti/Kos) CRUD OPERATIONS
-  // ---------------------------------------------------------------------------
-
   /// Mengambil semua data Kos dari Firestore
   Future<List<Kost>> getAllKosts() async {
     try {
@@ -63,11 +59,6 @@ class FirebaseService {
     }
   }
 
-
-  // ---------------------------------------------------------------------------
-  // 2. CATEGORY CRUD OPERATIONS
-  // ---------------------------------------------------------------------------
-
   /// Mengambil semua data Kategori
   Future<List<Category>> getCategories() async {
     try {
@@ -85,10 +76,6 @@ class FirebaseService {
       return [];
     }
   }
-
-  // ---------------------------------------------------------------------------
-  // 3. BOOKING / PENGAJUAN SEWA OPERATIONS
-  // ---------------------------------------------------------------------------
 
   /// Mengajukan sewa kos baru (disimpan ke collection 'bookings')
   Future<String?> submitBooking({
@@ -140,11 +127,6 @@ class FirebaseService {
     }
   }
 
-
-  // ---------------------------------------------------------------------------
-  // HELPER METHODS (MAPPING)
-  // ---------------------------------------------------------------------------
-
   Kost _mapToKost(String id, Map<String, dynamic> data) {
     return Kost(
       id: id,
@@ -162,6 +144,7 @@ class FirebaseService {
       ownerPhone: data['ownerPhone'] ?? '',
       description: data['description'] ?? '',
       isAvailable: data['isAvailable'] ?? true,
+      availableRooms: ((data['availableRooms'] ?? 3) as num).toInt(),
     );
   }
 
@@ -181,6 +164,7 @@ class FirebaseService {
       'ownerPhone': kost.ownerPhone,
       'description': kost.description,
       'isAvailable': kost.isAvailable,
+      'availableRooms': kost.availableRooms,
     };
   }
 }
