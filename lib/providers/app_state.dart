@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
+import 'dart:async';
 import '../models/booking_model.dart';
 import '../models/category.dart';
 import '../models/kost_model.dart';
@@ -15,6 +15,7 @@ class AppState extends ChangeNotifier {
   bool get isDarkMode => _isDarkMode;
 
   final FirebaseService _firebaseService;
+  StreamSubscription<List<Kost>>? _kostsSubscription;
 
   void toggleDarkMode() {
     _isDarkMode = !_isDarkMode;
@@ -125,6 +126,7 @@ class AppState extends ChangeNotifier {
     : _firebaseService = firebaseService ?? FirebaseService() {
     _favoriteLoad = _loadFavoriteKostIds(_currentUser.id);
     _loadDataFromFirebase();
+    _listenKosts();
   }
 
   String _favoriteStorageKey(String userId) =>
@@ -186,11 +188,32 @@ class AppState extends ChangeNotifier {
     return _kostList;
   }
 
+  void _listenKosts() {
+    _kostsSubscription?.cancel();
+    _kostsSubscription = _firebaseService.getKostsStream().listen(
+          (kosts) {
+        _kostList = kosts;
+        notifyListeners();
+      },
+      onError: (e) {
+        print('Gagal mendengarkan data kos: $e');
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _kostsSubscription?.cancel();
+    super.dispose();
+  }
+
   Future<void> addKost(Kost kost) async {
     final resultId = await _firebaseService.addKost(kost);
     if (resultId != null) {
       final newKost = kost.copyWith(id: resultId);
-      _kostList.add(newKost);
+      if (!_kostList.any((k) => k.id == resultId)) {
+        _kostList.add(newKost);
+      }
       notifyListeners();
     }
   }
