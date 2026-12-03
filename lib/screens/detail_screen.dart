@@ -8,10 +8,7 @@ import '../models/message_model.dart';
 import '../models/review_model.dart';
 import '../models/user_role.dart';
 import '../providers/app_state.dart';
-<<<<<<< HEAD
-=======
 import '../services/firebase_service.dart';
->>>>>>> 5489637fb0872fb1d662d3828e6508900ec302c0
 import '../widgets/kost_image.dart';
 import 'form_item_screen.dart';
 
@@ -162,12 +159,8 @@ class DetailScreen extends StatelessWidget {
                   width: double.infinity,
                   height: 48,
                   child: FilledButton(
-<<<<<<< HEAD
-                    onPressed: () {
-=======
                     onPressed: () async {
                       // 1. Simpan ke AppState lokal
->>>>>>> 5489637fb0872fb1d662d3828e6508900ec302c0
                       appState.addBooking(
                         BookingModel(
                           id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -185,14 +178,6 @@ class DetailScreen extends StatelessWidget {
                           createdAt: DateTime.now(),
                         ),
                       );
-<<<<<<< HEAD
-                      Navigator.pop(sheetContext);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text(
-                                'Pengajuan sewa beserta data preferensi terkirim ke pemilik!')),
-                      );
-=======
 
                       // 2. Kirim ke Firestore (Collection bookings)
                       try {
@@ -221,7 +206,6 @@ class DetailScreen extends StatelessWidget {
                           ),
                         );
                       }
->>>>>>> 5489637fb0872fb1d662d3828e6508900ec302c0
                     },
                     child: const Text('Kirim Pengajuan Sewa'),
                   ),
@@ -493,21 +477,13 @@ class DetailScreen extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final appState = context.watch<AppState>();
 
-<<<<<<< HEAD
-// Ambil data kos terbaru dari AppState agar perubahan jumlah kamar langsung terupdate
-=======
->>>>>>> 5489637fb0872fb1d662d3828e6508900ec302c0
     final currentItem = appState.items.firstWhere(
           (k) => k.id == item.id,
       orElse: () => item,
     );
 
     final currentUser = appState.currentUser;
-<<<<<<< HEAD
-    final isOwner = currentUser?.role == UserRole.pemilikKost;
-=======
     final isOwner = currentUser.role == UserRole.pemilikKost;
->>>>>>> 5489637fb0872fb1d662d3828e6508900ec302c0
     final isFavorite = appState.favoriteKosts.any((k) => k.id == currentItem.id);
     final reviews = appState.getReviewsForKost(currentItem.id);
 
@@ -523,7 +499,6 @@ class DetailScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Detail kos'),
         actions: [
-// Tombol Share
           IconButton(
             tooltip: 'Bagikan kos',
             icon: const Icon(Icons.share_outlined),
@@ -532,10 +507,6 @@ class DetailScreen extends StatelessWidget {
                   'Cek kos ${currentItem.title} di ${currentItem.location} - Harga: ${currentItem.price}. Temukan di Finding Kost!');
             },
           ),
-<<<<<<< HEAD
-// Jika Pemilik Kost: Tampilkan tombol Edit & Hapus
-=======
->>>>>>> 5489637fb0872fb1d662d3828e6508900ec302c0
           if (isOwner) ...[
             IconButton(
               tooltip: 'Edit informasi kos',
@@ -552,13 +523,7 @@ class DetailScreen extends StatelessWidget {
               icon: const Icon(Icons.delete_outline_rounded),
               onPressed: () => _showDeleteDialog(context, currentItem),
             ),
-<<<<<<< HEAD
-          ]
-// Jika Pencari Kost: Tampilkan tombol Simpan/Favorit
-          else ...[
-=======
           ] else ...[
->>>>>>> 5489637fb0872fb1d662d3828e6508900ec302c0
             IconButton(
               tooltip: isFavorite ? 'Hapus dari tersimpan' : 'Simpan ke favorit',
               icon: Icon(
@@ -567,16 +532,6 @@ class DetailScreen extends StatelessWidget {
                     : Icons.bookmark_border_rounded,
                 color: isFavorite ? colors.primary : null,
               ),
-<<<<<<< HEAD
-              onPressed: () {
-                appState.toggleFavorite(currentItem.id);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      isFavorite
-                          ? 'Dihapus dari kos tersimpan'
-                          : 'Disimpan ke kos tersimpan',
-=======
               onPressed: () async {
                 final saved = await appState.toggleFavorite(currentItem.id);
                 if (!context.mounted) return;
@@ -588,7 +543,6 @@ class DetailScreen extends StatelessWidget {
                           ? 'Dihapus dari kos tersimpan'
                           : 'Disimpan ke kos tersimpan'
                           : 'Perubahan favorit gagal disimpan',
->>>>>>> 5489637fb0872fb1d662d3828e6508900ec302c0
                     ),
                     duration: const Duration(seconds: 2),
                   ),
@@ -629,10 +583,6 @@ class DetailScreen extends StatelessWidget {
                   ),
                 ),
               ),
-<<<<<<< HEAD
-// Badge Status Ketersediaan Kamar di atas gambar
-=======
->>>>>>> 5489637fb0872fb1d662d3828e6508900ec302c0
               Positioned(
                 right: 14,
                 top: 14,
@@ -714,11 +664,6 @@ class DetailScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-<<<<<<< HEAD
-
-// KARTU INFORMASI KETERSEDIAAN & JUMLAH KAMAR KOSONG
-=======
->>>>>>> 5489637fb0872fb1d662d3828e6508900ec302c0
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
@@ -803,10 +748,6 @@ class DetailScreen extends StatelessWidget {
               ],
             ),
           ),
-<<<<<<< HEAD
-
-=======
->>>>>>> 5489637fb0872fb1d662d3828e6508900ec302c0
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(18),
@@ -867,11 +808,6 @@ class DetailScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 22),
-<<<<<<< HEAD
-
-// TOMBOL AJUKAN SEWA / BOOKING & CHAT PEMILIK
-=======
->>>>>>> 5489637fb0872fb1d662d3828e6508900ec302c0
           if (!isOwner) ...[
             Row(
               children: [
@@ -916,10 +852,6 @@ class DetailScreen extends StatelessWidget {
             ),
             const SizedBox(height: 22),
           ],
-<<<<<<< HEAD
-
-=======
->>>>>>> 5489637fb0872fb1d662d3828e6508900ec302c0
           Text(
             'Tentang tempat ini',
             style: Theme.of(context)
@@ -936,11 +868,6 @@ class DetailScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-<<<<<<< HEAD
-
-// FASILITAS KOS
-=======
->>>>>>> 5489637fb0872fb1d662d3828e6508900ec302c0
           if (currentItem.facilities.isNotEmpty) ...[
             Text(
               'Fasilitas tersedia',
@@ -968,11 +895,6 @@ class DetailScreen extends StatelessWidget {
             ),
             const SizedBox(height: 22),
           ],
-<<<<<<< HEAD
-
-// ULASAN & RATING SECTION
-=======
->>>>>>> 5489637fb0872fb1d662d3828e6508900ec302c0
           Row(
             children: [
               Text(
