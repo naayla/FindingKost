@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/user_role.dart';
 import '../providers/app_state.dart';
+import '../services/firebase_service.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -46,7 +47,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
         password: _passwordController.text.trim(),
       );
 
-      // 2. Simpan data tambahan ke SharedPreferences untuk lokal aplikasi
+      final institution = _institutionController.text.trim().isNotEmpty
+      ? _institutionController.text.trim()
+          : (_selectedRole == UserRole.pemilikKost ? 'Pemilik Kos Mandiri' : '');
+
+      await FirebaseService().saveOrUpdateUser(
+        uid: userCredential.user!.uid,
+        name: _nameController.text.trim(),
+        email: _emailController.text.trim(),
+        phone: _phoneController.text.trim(),
+        role: _selectedRole == UserRole.pemilikKost ? 'pemilik':'pencari',
+        institutionOrBusiness: institution,
+      );
+
+      // 3. Simpan data tambahan ke SharedPreferences untuk lokal aplikasi
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('user_name', _nameController.text.trim());
       await prefs.setString('user_email', _emailController.text.trim());
