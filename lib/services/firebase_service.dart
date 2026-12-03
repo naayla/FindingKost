@@ -127,6 +127,31 @@ class FirebaseService {
     }
   }
 
+  Future<bool> saveOrUpdateUser({
+    required String uid,
+    required String name,
+    required String email,
+    required String phone,
+    required String role,
+    String? institutionOrBusiness,
+}) async {
+    try {
+      await _firestore.collection('users').doc(uid).set({
+        'uid': uid,
+        'name': name,
+        'email': email,
+        'phone': phone,
+        'role': role,
+        'institutionOrBusiness': institutionOrBusiness ??'',
+        'updateAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      return true;
+    } catch (e) {
+      print('Error saving user: $e');
+      return false;
+    }
+  }
+
   Kost _mapToKost(String id, Map<String, dynamic> data) {
     return Kost(
       id: id,
