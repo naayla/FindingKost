@@ -58,6 +58,12 @@ class FirebaseService {
       return false;
     }
   }
+  /// Mendengarkan perubahan data Kos secara real-time
+  Stream<List<Kost>> getKostsStream() {
+    return _firestore.collection('kosts').snapshots().map((snapshot) {
+      return snapshot.docs.map((doc) => _mapToKost(doc.id, doc.data())).toList();
+    });
+  }
 
   /// Mengambil semua data Kategori
   Future<List<Category>> getCategories() async {
@@ -215,6 +221,9 @@ class FirebaseService {
       description: data['description'] ?? '',
       isAvailable: data['isAvailable'] ?? true,
       availableRooms: ((data['availableRooms'] ?? 3) as num).toInt(),
+      genderRule: data['genderRule'],
+      marriageStatus: data['marriageStatus'],
+      maxOccupants: data['maxOccupants'],
     );
   }
 
@@ -235,6 +244,9 @@ class FirebaseService {
       'description': kost.description,
       'isAvailable': kost.isAvailable,
       'availableRooms': kost.availableRooms,
+      'genderRule': kost.genderRule,
+      'marriageStatus': kost.marriageStatus,
+      'maxOccupants': kost.maxOccupants,
     };
   }
 }
