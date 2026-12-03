@@ -21,7 +21,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // --- USER STATE & ROLE ---
   UserModel _currentUser = UserModel(
     id: 'user_seeker_1',
     name: 'Pengguna',
@@ -63,7 +62,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // --- FAVORITES (UNTUK PENCARI KOST) ---
   static const _favoriteStorageKeyPrefix = 'favorite_kost_ids_';
   final List<String> _favoriteKostIds = [];
   Future<void> _favoriteLoad = Future<void>.value();
@@ -108,7 +106,6 @@ class AppState extends ChangeNotifier {
     return _kostList.where((k) => _favoriteKostIds.contains(k.id)).toList();
   }
 
-  // --- CATEGORIES ---
   List<Category> _categories = [
     Category(id: 'cat_1', name: 'Putri', iconName: 'female'),
     Category(id: 'cat_2', name: 'Putra', iconName: 'male'),
@@ -118,15 +115,12 @@ class AppState extends ChangeNotifier {
   ];
 
   List<Category> get categories => _categories;
-
-  // --- KOST LIST (Sekarang akan diambil dari Firebase) ---
   List<Kost> _kostList = [];
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
   List<Kost> get items => _kostList;
 
-  // Constructor
   AppState({FirebaseService? firebaseService})
     : _firebaseService = firebaseService ?? FirebaseService() {
     _favoriteLoad = _loadFavoriteKostIds(_currentUser.id);
@@ -157,31 +151,18 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ---------------------------------------------------------------------------
-  // INTEGRASI FIREBASE (MEMBACA DATA)
-  // ---------------------------------------------------------------------------
   Future<void> _loadDataFromFirebase() async {
     _isLoading = true;
     notifyListeners();
 
     try {
-      // 1. Mengambil data Kos dari Firestore
       final firestoreKosts = await _firebaseService.getAllKosts();
-
-      // Jika di Firestore ada data, gunakan data tersebut
       if (firestoreKosts.isNotEmpty) {
         _kostList = firestoreKosts;
       } else {
-        // Fallback ke data kosong jika belum ada di database
         _kostList = [];
       }
 
-      // (Opsional) 2. Mengambil Kategori dari Firestore
-      // Jika belum diupload, kita akan tetap pakai _categories hardcoded di atas.
-      // final firestoreCategories = await _firebaseService.getCategories();
-      // if (firestoreCategories.isNotEmpty) {
-      //   _categories = firestoreCategories;
-      // }
     } catch (e) {
       print("Gagal memuat data dari Firebase: $e");
     } finally {
@@ -190,12 +171,10 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  // Untuk memanggil reload data secara manual
   Future<void> reloadData() async {
     await _loadDataFromFirebase();
   }
 
-  // Filter items khusus untuk Pemilik Kost
   List<Kost> get ownerItems {
     if (currentRole == UserRole.pemilikKost) {
       return _kostList
@@ -207,7 +186,6 @@ class AppState extends ChangeNotifier {
     return _kostList;
   }
 
-  // --- MODUL 1: CRUD KOST (Telah Terhubung ke Firebase) ---
   Future<void> addKost(Kost kost) async {
     final resultId = await _firebaseService.addKost(kost);
     if (resultId != null) {
@@ -260,12 +238,10 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  // Compatibility aliases
   void addItem(Kost kost) => addKost(kost);
   void updateItem(String id, Kost newKost) => updateKost(id, newKost);
   void deleteItem(String id) => deleteKost(id);
 
-  // --- MODUL 2: CRUD CATEGORY (Sementara tetap lokal) ---
   void addCategory(Category category) {
     _categories.add(category);
     notifyListeners();
@@ -284,7 +260,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // --- BOOKINGS & REVIEWS & ACTIVITY LOGS ---
   final List<BookingModel> _bookings = [];
   List<BookingModel> get bookings => _bookings;
 
@@ -375,7 +350,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // --- OWNER MESSAGES & CHAT NOTIFICATIONS ---
   final List<MessageModel> _ownerMessages = [];
 
   List<MessageModel> get ownerMessages => _ownerMessages;
@@ -397,7 +371,6 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  // Notifikasi pemilik
   final List<Map<String, dynamic>> _notifications = [];
   List<Map<String, dynamic>> get notifications => _notifications;
 
