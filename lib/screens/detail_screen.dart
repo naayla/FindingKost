@@ -187,6 +187,11 @@ class DetailScreen extends StatelessWidget {
                           seekerId: appState.currentUser.id,
                           seekerName: userName,
                           seekerEmail: userEmail,
+                          seekerGender: seekerGender,
+                          seekerMarriageStatus: seekerMarriageStatus,
+                          occupantsCount: occupantsCount,
+                          durationMonths: duration,
+                          startDate: startDate,
                           ownerId: currentItem.ownerId.isNotEmpty
                               ? currentItem.ownerId
                               : 'owner_default',
