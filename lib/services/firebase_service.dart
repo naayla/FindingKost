@@ -86,6 +86,12 @@ class FirebaseService {
     required String seekerEmail,
     required String ownerId,
     required dynamic price,
+    String kostImageUrl='',
+    String seekerGender='',
+    String seekerMarriageStatus='',
+    String occupantsCount='',
+    String durationMonths='',
+    String startDate='',
   }) async {
     try {
       final docRef = await _firestore.collection('bookings').add({
@@ -94,6 +100,11 @@ class FirebaseService {
         'seekerId': seekerId,
         'seekerName': seekerName,
         'seekerEmail': seekerEmail,
+        'seekerGender': seekerGender,
+        'seekerMarriageStatus': seekerMarriageStatus,
+        'occupantsCount': occupantsCount,
+        'durationMonths': durationMonths,
+        'startDate': startDate,
         'ownerId': ownerId,
         'price': price,
         'status': 'pending', // Status awal: menunggu persetujuan pemilik
@@ -123,6 +134,40 @@ class FirebaseService {
       return true;
     } catch (e) {
       print('Error updating booking status: $e');
+      return false;
+    }
+  }
+
+  Future<bool> approveBooking(String bookingId, String kostId) async {
+    try {
+      await _firestore.runTransaction((tx) async {
+        final bookingRef = _firestore.collection('bookings').doc(bookingId);
+        final bookingSnap = await tx.get(bookingRef);
+
+        DocumentSnapshot<Map<String, dynamic>>? kostSnap;
+        DocumentReference<Map<String, dynamic>>? kostRef;
+        if (kostId.isNotEmpty) {
+          kostRef = _firestore.collection('kost').doc(kostId);
+          kostSnap = await tx.get(kostRef);
+        }
+        if (!bookingSnap.exists || bookingSnap.data()?['status'] != 'pending'){
+          throw Exception('Pengajuan sudah diproses.');
+        }
+        tx.update (bookingRef, {'status': 'approved'});
+
+        if (kostRef != null && kostSnap != null && kostSnap.exists) {
+          final current =
+          ((kostSnap.data()?['availableRooms'] ?? 3) as num).toInt();
+          final remaining = current > 0? current -1 : 0;
+          tx.update(kostRef, {
+            'availableRooms': remaining,
+            'isAvailable': remaining > 0,
+          });
+        }
+      });
+      return true;
+    } catch (e) {
+      print ('Error approving booking: $e');
       return false;
     }
   }
