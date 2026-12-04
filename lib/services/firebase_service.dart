@@ -212,6 +212,73 @@ class FirebaseService {
     }
   }
 
+  Future<bool> senMessage({
+    required String kostId,
+    required String kostTitle,
+    required String seekerId,
+    required String seekerName,
+    required String seekerEmail,
+    required String message,
+}) async {
+    try {
+      await _firestore.collection('messages').add({
+        'kostId': kostId,
+        'kostTitle': kostTitle,
+        'seekerId': seekerId,
+        'seekerName': seekerName,
+        'seekerEmail': seekerEmail,
+        'message': message,
+        'isRead': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      return true;
+    } catch (e) {
+      print ('Error sending messageL $e');
+      return false;
+    }
+  }
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> getMessageStream() {
+    return _firestore.collection('message').snapshots();
+  }
+
+  Future<bool> markMessageRead(String messageId) async{
+    try {
+      await _firestore.collection('message').doc(messageId).update({
+        'isRead': true,
+      });
+      return true;
+    } catch (e) {
+      print('Error marking message read: $e');
+      return false;
+    }
+  }
+
+  Future<List<String>?> getFavoriteKostIds(String userId) async {
+    try{
+      final doc = await _firestore.collection('favorites').doc(userId).get();
+      if (!doc.exists) return null;
+      return List<String>.from(doc.data()?['kostIds'] ?? []);
+    }catch (e) {
+      print('Error getting favorites: $e');
+      return null;
+    }
+  }
+
+  Future<bool> saveFavoriteKostId(String userId, List<String> kostIds) async {
+    try {
+      await _firestore.collection('favorites').doc(userId).set({
+        'userId': userId,
+        'kostIds': kostIds,
+        'updateAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      return true;
+    } catch (e) {
+      print('Error saving Fvorites: $e');
+      return false;
+    }
+  }
+
   Kost _mapToKost(String id, Map<String, dynamic> data) {
     return Kost(
       id: id,
