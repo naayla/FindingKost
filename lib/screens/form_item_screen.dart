@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import '../models/kost_model.dart';
 import '../providers/app_state.dart';
 import '../widgets/kost_image.dart';
@@ -103,7 +102,7 @@ class _FormItemScreenState extends State<FormItemScreen> {
     super.dispose();
   }
 
-  void _saveForm() {
+  Future<void> _saveForm() async {
     if (!_formKey.currentState!.validate()) return;
 
     final appState = context.read<AppState>();
@@ -125,9 +124,7 @@ class _FormItemScreenState extends State<FormItemScreen> {
 
     final isEditing = widget.itemToEdit != null;
     final newKost = Kost(
-      id: isEditing
-          ? widget.itemToEdit!.id
-          : DateTime.now().microsecondsSinceEpoch.toString(),
+      id: isEditing ? widget.itemToEdit!.id : '',
       categoryId: categoryId,
       title: _titleController.text.trim(),
       location: _locationController.text.trim(),
@@ -151,10 +148,12 @@ class _FormItemScreenState extends State<FormItemScreen> {
     );
 
     if (isEditing) {
-      appState.updateKost(widget.itemToEdit!.id, newKost);
+      await appState.updateKost(widget.itemToEdit!.id, newKost);
     } else {
-      appState.addKost(newKost);
+      await appState.addKost(newKost);
     }
+
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -163,6 +162,7 @@ class _FormItemScreenState extends State<FormItemScreen> {
               ? 'Informasi kos berhasil diperbarui!'
               : 'Kos berhasil ditambahkan!',
         ),
+        backgroundColor: const Color(0xFF2D6A4F),
       ),
     );
 

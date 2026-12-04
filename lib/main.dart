@@ -2,16 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
-
 import 'providers/app_state.dart';
-import 'screens/login_screen.dart';
+import 'screens/welcome_screen.dart';
 
 void main() async {
-  // Ensure that plugin services are initialized so that `availableCameras()`
-  // can be called before `runApp()`
   WidgetsFlutterBinding.ensureInitialized();
-  
-  // Initialize Firebase using the generated configuration
+
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
@@ -61,15 +57,16 @@ class _FindingKostAppView extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Finding Kost',
-      theme: _buildTheme(lightColors),
-      darkTheme: _buildTheme(darkColors),
+      theme: buildTheme(lightColors),
+      darkTheme: buildTheme(darkColors),
       themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
-      home: const LoginScreen(),
+      home: const WelcomeScreen(),
     );
   }
 }
 
-ThemeData _buildTheme(ColorScheme colors) {
+// Dibuat publik (tanpa underscore '_') agar bisa diakses oleh file/screen lain jika diperlukan
+ThemeData buildTheme(ColorScheme colors) {
   return ThemeData(
     useMaterial3: true,
     colorScheme: colors,

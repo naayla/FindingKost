@@ -1,6 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user_role.dart';
 import '../providers/app_state.dart';
@@ -17,30 +18,52 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  String _savedName = '';
-  String _savedEmail = '';
-  String _savedPhone = '';
-  String _savedInstitution = '';
+  String _firestoreName = '';
+  String _firestoreEmail = '';
+  String _firestorePhone = '';
+  String _firestoreInstitution = '';
+  bool _isLoadingProfile = true;
   bool _isUploadingData = false;
 
   @override
   void initState() {
     super.initState();
-    _loadRegisteredData();
+    _fetchUserProfileFromFirestore();
   }
 
-  Future<void> _loadRegisteredData() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() {
-      _savedName = prefs.getString('user_name') ?? '';
-      _savedEmail = prefs.getString('user_email') ?? '';
-      _savedPhone = prefs.getString('user_phone') ?? '';
-      _savedInstitution = prefs.getString('user_institution') ?? '';
-    });
+  // Mengambil data profil terbaru langsung dari collection 'users' di Firestore
+  Future<void> _fetchUserProfileFromFirestore() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        final doc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
+
+        if (doc.exists && doc.data() != null && mounted) {
+          final data = doc.data()!;
+          setState(() {
+            _firestoreName = (data['name'] ?? '').toString();
+            _firestoreEmail = (data['email'] ?? user.email ?? '').toString();
+            _firestorePhone = (data['phone'] ?? '').toString();
+            _firestoreInstitution =
+                (data['institutionOrBusiness'] ?? '').toString();
+          });
+        }
+      }
+    } catch (e) {
+      print('Gagal memuat profil dari Firestore: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingProfile = false;
+        });
+      }
+    }
   }
 
-  // Fungsi untuk mengunggah Data Dummy (20 Kos & 5 Kategori) ke Firebase
+  // Fungsi untuk mengunggah Data Dummy (20 Kos) ke Firebase
   Future<void> _uploadDummyDataToFirebase() async {
     setState(() {
       _isUploadingData = true;
@@ -50,13 +73,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final appState = Provider.of<AppState>(context, listen: false);
       final firebaseService = FirebaseService();
 
-      // Upload Kategori terlebih dahulu (Opsional)
-      // await firebaseService.addDummyCategories(appState.categories); // Membutuhkan penambahan fungsi di firebase_service
-
-      // Upload 20 Kost Dummy
       int successCount = 0;
       for (final kost in appState.items) {
-        // Hapus ID saat menambahkan agar Firestore membuatkan Auto-ID
         final newKost = kost.copyWith(id: '');
         final resultId = await firebaseService.addKost(newKost);
         if (resultId != null) {
@@ -70,7 +88,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             content: Text(
               '$successCount data kos berhasil diunggah ke Firebase!',
             ),
-            backgroundColor: Colors.green,
+            backgroundColor: const Color(0xFF2D6A4F),
           ),
         );
       }
@@ -109,18 +127,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final currentUser = appState.currentUser;
     final isOwner = currentUser.role == UserRole.pemilikKost;
 
-    final userName = _savedName.isNotEmpty ? _savedName : currentUser.name;
+    // Prioritaskan data Firestore, fallback ke AppState
+    final userName = _firestoreName.isNotEmpty
+        ? _firestoreName
+        : (currentUser.name.isNotEmpty ? currentUser.name : 'Pengguna');
+    final userEmail = _firestoreEmail.isNotEmpty
+        ? _firestoreEmail
+        : currentUser.email;
+    final userPhone = _firestorePhone.isNotEmpty
+        ? _firestorePhone
+        : currentUser.phone;
+    final userCampus = _firestoreInstitution.isNotEmpty
+        ? _firestoreInstitution
+        : (currentUser.institutionOrBusiness ?? '');
 
-    final userEmail = _savedEmail.isNotEmpty ? _savedEmail : currentUser.email;
-
-    final userPhone = _savedPhone.isNotEmpty ? _savedPhone : currentUser.phone;
-
-    final userCampus = _savedInstitution.isNotEmpty
-        ? _savedInstitution
-        : currentUser.institutionOrBusiness ?? '';
-
-    final initials = userName.isNotEmpty ? _getInitials(userName) : '?';
-    final displayName = userName.isNotEmpty ? userName : 'Belum Masuk / Tamu';
+    final initials = _getInitials(userName);
 
     return Scaffold(
       appBar: AppBar(
@@ -128,14 +149,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           'Profil Pengguna',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.thumb_up_alt_outlined),
-            onPressed: () {},
-          ),
-        ],
       ),
-      body: SingleChildScrollView(
+      body: _isLoadingProfile
+          ? const Center(
+        child: CircularProgressIndicator(
+          color: Color(0xFF2D6A4F),
+        ),
+      )
+          : SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -163,7 +184,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    displayName,
+                    userName,
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -183,34 +204,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     child: Text(
                       isOwner ? 'Akun Pemilik Kost' : 'Akun Pencari Kost',
-                      style: const TextStyle(fontSize: 11, color: Colors.white),
+                      style: const TextStyle(
+                          fontSize: 11, color: Colors.white),
                     ),
                   ),
                   const SizedBox(height: 18),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      OutlinedButton.icon(
-                        onPressed: () {},
-                        icon: const Icon(
-                          Icons.edit_outlined,
-                          size: 14,
-                          color: Colors.white,
-                        ),
-                        label: const Text(
-                          'Edit Profil',
-                          style: TextStyle(color: Colors.white, fontSize: 12),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          side: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.6),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
                       ElevatedButton.icon(
                         onPressed: () {
                           final newRole = isOwner
@@ -220,7 +221,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Navigator.pushReplacement(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => const MainNavigationScreen(),
+                              builder: (_) =>
+                              const MainNavigationScreen(),
                             ),
                           );
                         },
@@ -263,19 +265,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.bookmark_border_rounded, size: 20),
+                        const Icon(Icons.bookmark_border_rounded,
+                            size: 20),
                         const SizedBox(width: 10),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               appState.favoriteKostIds.length.toString(),
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
                               ),
                             ),
-                            Text(
+                            const Text(
                               'Kos Tersimpan',
                               style: TextStyle(
                                 fontSize: 11,
@@ -305,12 +308,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           children: [
                             Text(
                               appState.categories.length.toString(),
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
                               ),
                             ),
-                            Text(
+                            const Text(
                               'Kategori Kos',
                               style: TextStyle(
                                 fontSize: 11,
@@ -331,7 +334,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               InkWell(
                 onTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const ActivityScreen()),
+                  MaterialPageRoute(
+                      builder: (_) => const ActivityScreen()),
                 ),
                 child: Container(
                   padding: const EdgeInsets.all(16),
@@ -344,7 +348,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.history_edu_rounded, color: colors.primary),
+                      Icon(Icons.history_edu_rounded,
+                          color: colors.primary),
                       const SizedBox(width: 14),
                       const Expanded(
                         child: Column(
@@ -368,7 +373,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
                       ),
-                      const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+                      const Icon(Icons.arrow_forward_ios_rounded,
+                          size: 16),
                     ],
                   ),
                 ),
@@ -399,7 +405,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             _buildInfoCard(
               icon: Icons.school_outlined,
-              title: 'Institusi / Kampus',
+              title: 'Institusi / Kampus / Usaha',
               subtitle: userCampus.isEmpty ? '-' : userCampus,
             ),
 
@@ -418,16 +424,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: _isUploadingData ? null : _uploadDummyDataToFirebase,
+                onPressed:
+                _isUploadingData ? null : _uploadDummyDataToFirebase,
                 icon: _isUploadingData
                     ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
                     : const Icon(Icons.cloud_upload_rounded),
                 label: Text(
                   _isUploadingData
@@ -446,7 +453,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Klik tombol di atas untuk memindahkan 20 data kos (hardcoded) ke dalam database Firestore.',
+              'Klik tombol di atas untuk memindahkan data kos ke dalam database Firestore.',
               style: TextStyle(fontSize: 11, color: Colors.grey),
             ),
 
@@ -504,12 +511,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           SizedBox(height: 2),
                           Text(
                             'Tampilan mode gelap, notifikasi, dan tentang',
-                            style: TextStyle(fontSize: 11, color: Colors.grey),
+                            style: TextStyle(
+                                fontSize: 11, color: Colors.grey),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+                    const Icon(Icons.chevron_right_rounded,
+                        color: Colors.grey),
                   ],
                 ),
               ),

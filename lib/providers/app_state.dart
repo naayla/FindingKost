@@ -17,7 +17,7 @@ class AppState extends ChangeNotifier {
 
   final FirebaseService _firebaseService;
   StreamSubscription<List<Kost>>? _kostsSubscription;
-  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _messagesSubscription;
+  StreamSubscription<QuerySnapshot>? _messagesSubscription;
 
   void toggleDarkMode() {
     _isDarkMode = !_isDarkMode;
@@ -116,7 +116,7 @@ class AppState extends ChangeNotifier {
     return _kostList.where((k) => _favoriteKostIds.contains(k.id)).toList();
   }
 
-  List<Category> _categories = [
+  final List<Category> _categories = [
     Category(id: 'cat_1', name: 'Putri', iconName: 'female'),
     Category(id: 'cat_2', name: 'Putra', iconName: 'male'),
     Category(id: 'cat_3', name: 'Campur', iconName: 'people'),
@@ -132,10 +132,11 @@ class AppState extends ChangeNotifier {
   List<Kost> get items => _kostList;
 
   AppState({FirebaseService? firebaseService})
-    : _firebaseService = firebaseService ?? FirebaseService() {
+      : _firebaseService = firebaseService ?? FirebaseService() {
     _favoriteLoad = _loadFavoriteKostIds(_currentUser.id);
     _loadDataFromFirebase();
     _listenKosts();
+    _listenMessages();
   }
 
   String _favoriteStorageKey(String userId) =>
@@ -189,7 +190,6 @@ class AppState extends ChangeNotifier {
       } else {
         _kostList = [];
       }
-
     } catch (e) {
       print("Gagal memuat data dari Firebase: $e");
     } finally {
@@ -207,7 +207,7 @@ class AppState extends ChangeNotifier {
       return _kostList
           .where(
             (k) => k.ownerId == _currentUser.id || k.ownerId == 'user_owner_1',
-          )
+      )
           .toList();
     }
     return _kostList;
@@ -400,7 +400,6 @@ class AppState extends ChangeNotifier {
   }
 
   final List<MessageModel> _ownerMessages = [];
-
   List<MessageModel> get ownerMessages => _ownerMessages;
 
   Future<void> sendOwnerMessage(MessageModel msg) async {
@@ -430,23 +429,22 @@ class AppState extends ChangeNotifier {
     _firebaseService.markMessageRead(id);
   }
 
-  // Mendengarkan pesan masuk secara real-time dari Firestore
   void _listenMessages() {
     _messagesSubscription?.cancel();
     _messagesSubscription = _firebaseService.getMessagesStream().listen(
-          (snapshot) {
+      (QuerySnapshot snapshot) {
         final messages = snapshot.docs.map((doc) {
-          final data = doc.data();
+          final data = doc.data() as Map<String, dynamic>?;
           return MessageModel(
             id: doc.id,
-            kostId: (data['kostId'] ?? '').toString(),
-            kostTitle: (data['kostTitle'] ?? '').toString(),
-            seekerName: (data['seekerName'] ?? '').toString(),
-            seekerEmail: (data['seekerEmail'] ?? '').toString(),
-            message: (data['message'] ?? '').toString(),
+            kostId: (data?['kostId'] ?? '').toString(),
+            kostTitle: (data?['kostTitle'] ?? '').toString(),
+            seekerName: (data?['seekerName'] ?? '').toString(),
+            seekerEmail: (data?['seekerEmail'] ?? '').toString(),
+            message: (data?['message'] ?? '').toString(),
             createdAt:
-            (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-            isRead: data['isRead'] == true,
+                (data?['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+            isRead: data?['isRead'] == true,
           );
         }).toList()
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));

@@ -10,7 +10,7 @@ class ChatbotScreen extends StatefulWidget {
   const ChatbotScreen({
     super.key,
     this.initialMessage,
-    this.ownerName
+    this.ownerName,
   });
 
   @override
@@ -31,7 +31,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       ),
     ];
 
-    if (widget.initialMessage != null&& widget.initialMessage!.isNotEmpty) {
+    if (widget.initialMessage != null && widget.initialMessage!.isNotEmpty) {
       _messages.add(_ChatMessage(text: widget.initialMessage!, isUser: true));
       _messages.add(const _ChatMessage(
         text: 'Halo! Terima kasih Telah tertarik dengan kos ini. Ada yang ingin anda tanyakan?',
@@ -66,7 +66,8 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
         reply = 'Sebagai Pemilik Kost, Anda bisa mengelola katalog, menambah kos baru, mengubah status ketersediaan, serta melihat lokasi kos Anda di Peta Google Maps.';
       }
     } else {
-      if (query.contains('harga') || query.contains('budget') || query.contains('murah')) {
+      // Diperluas agar mengenali kata kunci harga/bawah/juta dengan baik
+      if (query.contains('harga') || query.contains('budget') || query.contains('murah') || query.contains('bawah') || query.contains('juta')) {
         reply = 'Di Finding Kost, kos tersedia mulai dari Rp 600.000 per bulan. Anda bisa memfilter atau mencari berdasarkan budget Anda di halaman utama.';
       } else if (query.contains('peta') || query.contains('lokasi') || query.contains('map')) {
         reply = 'Buka tab "Peta Kos" untuk melihat titik lokasi kos secara langsung terintegrasi Google Maps di seluruh wilayah Medan.';
@@ -80,9 +81,8 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     }
 
     setState(() {
-      _messages
-        ..add(_ChatMessage(text: text, isUser: true))
-        ..add(_ChatMessage(text: reply, isUser: false));
+      _messages.add(_ChatMessage(text: text, isUser: true));
+      _messages.add(_ChatMessage(text: reply, isUser: false));
       _controller.clear();
     });
   }
@@ -93,8 +93,8 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     final isOwner = context.watch<AppState>().isOwner;
 
     final String appBarTitle = widget.ownerName != null
-    ? 'Chat Pemilik'
-    :  (isOwner? 'Asisten aplikasi Kost' : 'Asisten Finding Kost');
+        ? 'Chat Pemilik'
+        : (isOwner ? 'Asisten aplikasi Kost' : 'Asisten Finding Kost');
 
     return Scaffold(
       appBar: AppBar(
@@ -190,7 +190,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                 IconButton.filled(
                   key: const Key('chat-send'),
                   tooltip: 'Kirim pesan',
-                  onPressed: _sendMessage,
+                  onPressed: () => _sendMessage(),
                   icon: const Icon(Icons.arrow_upward_rounded),
                 ),
               ],

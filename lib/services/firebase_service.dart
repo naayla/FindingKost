@@ -5,7 +5,6 @@ import '../models/category.dart';
 class FirebaseService {
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
 
-  /// Mengambil semua data Kos dari Firestore
   Future<List<Kost>> getAllKosts() async {
     try {
       final snapshot = await _firestore.collection('kosts').get();
@@ -19,11 +18,9 @@ class FirebaseService {
     }
   }
 
-  /// Menambahkan data Kos baru ke Firestore
   Future<String?> addKost(Kost kost) async {
     try {
       final data = _kostToMap(kost);
-      // Jika id kosong, biarkan firestore men-generate id
       if (kost.id.isEmpty) {
         final docRef = await _firestore.collection('kosts').add(data);
         return docRef.id;
@@ -37,7 +34,6 @@ class FirebaseService {
     }
   }
 
-  /// Memperbarui data Kos di Firestore
   Future<bool> updateKost(Kost kost) async {
     try {
       await _firestore.collection('kosts').doc(kost.id).update(_kostToMap(kost));
@@ -48,7 +44,6 @@ class FirebaseService {
     }
   }
 
-  /// Menghapus Kos dari Firestore
   Future<bool> deleteKost(String id) async {
     try {
       await _firestore.collection('kosts').doc(id).delete();
@@ -58,14 +53,13 @@ class FirebaseService {
       return false;
     }
   }
-  /// Mendengarkan perubahan data Kos secara real-time
+
   Stream<List<Kost>> getKostsStream() {
     return _firestore.collection('kosts').snapshots().map((snapshot) {
       return snapshot.docs.map((doc) => _mapToKost(doc.id, doc.data())).toList();
     });
   }
 
-  /// Mengambil semua data Kategori
   Future<List<Category>> getCategories() async {
     try {
       final snapshot = await _firestore.collection('categories').get();
@@ -83,7 +77,6 @@ class FirebaseService {
     }
   }
 
-  /// Mengajukan sewa kos baru (disimpan ke collection 'bookings')
   Future<String?> submitBooking({
     required String kostId,
     required String kostName,
@@ -92,12 +85,12 @@ class FirebaseService {
     required String seekerEmail,
     required String ownerId,
     required dynamic price,
-    String kostImageUrl='',
-    String seekerGender='',
-    String seekerMarriageStatus='',
-    String occupantsCount='',
-    String durationMonths='',
-    String startDate='',
+    String kostImageUrl = '',
+    String seekerGender = '',
+    String seekerMarriageStatus = '',
+    String occupantsCount = '',
+    String durationMonths = '',
+    String startDate = '',
   }) async {
     try {
       final docRef = await _firestore.collection('bookings').add({
@@ -113,7 +106,7 @@ class FirebaseService {
         'startDate': startDate,
         'ownerId': ownerId,
         'price': price,
-        'status': 'pending', // Status awal: menunggu persetujuan pemilik
+        'status': 'pending',
         'createdAt': FieldValue.serverTimestamp(),
       });
       return docRef.id;
@@ -123,7 +116,6 @@ class FirebaseService {
     }
   }
 
-  /// Mengambil daftar pengajuan sewa secara real-time untuk Pemilik Kos
   Stream<QuerySnapshot> getBookingsStream() {
     return _firestore
         .collection('bookings')
@@ -131,7 +123,6 @@ class FirebaseService {
         .snapshots();
   }
 
-  /// Memperbarui status pengajuan sewa (approved / rejected)
   Future<bool> updateBookingStatus(String bookingId, String status) async {
     try {
       await _firestore.collection('bookings').doc(bookingId).update({
@@ -146,43 +137,87 @@ class FirebaseService {
 
   Future<bool> approveBooking(String bookingId, String kostId) async {
     try {
-      print('APPROVE mulai: bookingId=$bookingId, kostId=$kostId');
       await _firestore.runTransaction((tx) async {
         final bookingRef = _firestore.collection('bookings').doc(bookingId);
         final bookingSnap = await tx.get(bookingRef);
 
-        DocumentSnapshot<Map<String, dynamic>>? kostSnap;
-        DocumentReference<Map<String, dynamic>>? kostRef;
+        DocumentSnapshot? kostSnap;
+        DocumentReference? kostRef;
         if (kostId.isNotEmpty) {
           kostRef = _firestore.collection('kosts').doc(kostId);
           kostSnap = await tx.get(kostRef);
         }
 
-        print('APPROVE status booking=${bookingSnap.data()?['status']}, '
-            'kost ditemukan=${kostSnap?.exists}, '
-            'availableRooms=${kostSnap?.data()?['availableRooms']}');
+        if (!bookingSnap.exists || bookingSnap.data() == null) {
+          throw Exception('Pengajuan tidak ditemukan.');
+        }
 
-        if (!bookingSnap.exists || bookingSnap.data()?['status'] != 'pending') {
+        final bookingData = bookingSnap.data() as Map<String, dynamic>;
+        if (bookingData['status'] != 'pending') {
           throw Exception('Pengajuan sudah diproses.');
         }
 
         tx.update(bookingRef, {'status': 'approved'});
 
         if (kostRef != null && kostSnap != null && kostSnap.exists) {
-          final current =
-          ((kostSnap.data()?['availableRooms'] ?? 3) as num).toInt();
+          final kostData = kostSnap.data() as Map<String, dynamic>?;
+          final current = ((kostData?['availableRooms'] ?? 3) as num).toInt();
           final remaining = current > 0 ? current - 1 : 0;
-          print('APPROVE kamar: $current -> $remaining');
           tx.update(kostRef, {
             'availableRooms': remaining,
             'isAvailable': remaining > 0,
           });
         }
       });
-      print('APPROVE selesai sukses');
       return true;
     } catch (e) {
       print('Error approving booking: $e');
+      return false;
+    }
+  }
+
+  Future<bool> submitComplaint({
+    required String kostId,
+    required String kostName,
+    required String ownerId,
+    required String seekerId,
+    required String seekerName,
+    required String seekerEmail,
+    required String category,
+    required String detail,
+  }) async {
+    try {
+      await _firestore.collection('complaints').add({
+        'kostId': kostId,
+        'kostName': kostName,
+        'ownerId': ownerId,
+        'seekerId': seekerId,
+        'seekerName': seekerName,
+        'seekerEmail': seekerEmail,
+        'category': category,
+        'detail': detail,
+        'status': 'Menunggu Tindakan',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      return true;
+    } catch (e) {
+      print('Error submitting complaint: $e');
+      return false;
+    }
+  }
+
+  Stream<QuerySnapshot> getOwnerComplaintsStream(String ownerId) {
+    return _firestore.collection('complaints').snapshots();
+  }
+
+  Future<bool> updateComplaintStatus(String complaintId, String status) async {
+    try {
+      await _firestore.collection('complaints').doc(complaintId).update({
+        'status': status,
+      });
+      return true;
+    } catch (e) {
+      print('Error updating complaint status: $e');
       return false;
     }
   }
@@ -194,7 +229,7 @@ class FirebaseService {
     required String phone,
     required String role,
     String? institutionOrBusiness,
-}) async {
+  }) async {
     try {
       await _firestore.collection('users').doc(uid).set({
         'uid': uid,
@@ -202,7 +237,7 @@ class FirebaseService {
         'email': email,
         'phone': phone,
         'role': role,
-        'institutionOrBusiness': institutionOrBusiness ??'',
+        'institutionOrBusiness': institutionOrBusiness ?? '',
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       return true;
@@ -219,7 +254,7 @@ class FirebaseService {
     required String seekerName,
     required String seekerEmail,
     required String message,
-}) async {
+  }) async {
     try {
       await _firestore.collection('messages').add({
         'kostId': kostId,
@@ -233,16 +268,16 @@ class FirebaseService {
       });
       return true;
     } catch (e) {
-      print ('Error sending message: $e');
+      print('Error sending message: $e');
       return false;
     }
   }
 
-  Stream<QuerySnapshot<Map<String, dynamic>>> getMessagesStream() {
+  Stream<QuerySnapshot> getMessagesStream() {
     return _firestore.collection('messages').snapshots();
   }
 
-  Future<bool> markMessageRead(String messageId) async{
+  Future<bool> markMessageRead(String messageId) async {
     try {
       await _firestore.collection('messages').doc(messageId).update({
         'isRead': true,
@@ -254,8 +289,25 @@ class FirebaseService {
     }
   }
 
+  Future<bool> replyMessage({
+    required String messageId,
+    required String replyText,
+  }) async {
+    try {
+      await _firestore.collection('messages').doc(messageId).update({
+        'reply': replyText,
+        'repliedAt': FieldValue.serverTimestamp(),
+        'isRead': true,
+      });
+      return true;
+    } catch (e) {
+      print('Error replying message: $e');
+      return false;
+    }
+  }
+
   Future<List<String>?> getFavoriteKostIds(String userId) async {
-    try{
+    try {
       final doc = await _firestore.collection('favorites').doc(userId).get();
       if (!doc.exists) return null;
       return List<String>.from(doc.data()?['kostIds'] ?? []);

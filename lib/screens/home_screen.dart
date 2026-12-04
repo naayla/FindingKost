@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/kost_model.dart';
+import '../models/user_role.dart';
 import '../providers/app_state.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/kost_image.dart';
@@ -10,6 +11,7 @@ import 'complaint_screen.dart';
 import 'detail_screen.dart';
 import 'login_screen.dart';
 import 'map_screen.dart';
+import 'seeker_inbox_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -110,6 +112,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showLogoutDialog(BuildContext context) {
+    final appState = context.read<AppState>();
+
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -125,7 +129,11 @@ class _HomeScreenState extends State<HomeScreen> {
               Navigator.pop(dialogContext);
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
+                MaterialPageRoute(
+                  builder: (_) => LoginScreen(
+                    initialRole: appState.currentUser?.role ?? UserRole.pencariKost,
+                  ),
+                ),
               );
             },
             child: const Text('Keluar'),
@@ -177,302 +185,315 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       body: SafeArea(
         child: CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  Row(
+            slivers: [
+        SliverPadding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+        sliver: SliverList(
+          delegate: SliverChildListDelegate([
+            Row(
+              children: [
+                const AppLogo(compact: true),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const AppLogo(compact: true),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Finding Kost',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.4,
-                              ),
-                            ),
-                            Text(
-                              'RUANG NYAMANMU MENANTI',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(
-                                color: colors.onSurfaceVariant,
-                                fontSize: 8,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.7,
-                              ),
-                            ),
-                          ],
+                      Text(
+                        'Finding Kost',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
                         ),
                       ),
-                      _HeaderAction(
-                        tooltip: 'Chat dengan asisten',
-                        icon: Icons.chat_bubble_outline_rounded,
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (_) => const ChatbotScreen(),
-                          ),
+                      Text(
+                        'RUANG NYAMANMU MENANTI',
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelSmall
+                            ?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          fontSize: 8,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.7,
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      _HeaderAction(
-                        tooltip: 'Buat pengaduan',
-                        icon: Icons.support_agent_rounded,
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (_) => const ComplaintScreen(),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      _HeaderAction(
-                        tooltip: 'Keluar',
-                        icon: Icons.logout_rounded,
-                        onPressed: () => _showLogoutDialog(context),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 22),
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          colors.primary,
-                          colors.primary.withValues(alpha: 0.82),
+                ),
+                if (!isOwner) ...[
+                  _HeaderAction(
+                    tooltip: 'Pesan & Balasan Pemilik',
+                    icon: Icons.mark_email_unread_outlined,
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SeekerInboxScreen(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                ],
+                _HeaderAction(
+                  tooltip: 'Chat dengan asisten',
+                  icon: Icons.chat_bubble_outline_rounded,
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ChatbotScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                _HeaderAction(
+                  tooltip: 'Buat pengaduan',
+                  icon: Icons.support_agent_rounded,
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ComplaintScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                _HeaderAction(
+                  tooltip: 'Keluar',
+                  icon: Icons.logout_rounded,
+                  onPressed: () => _showLogoutDialog(context),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            Container(
+              padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    colors.primary,
+                    colors.primary.withValues(alpha: 0.82),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(28),
+              ),
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: -18,
+                    top: -28,
+                    child: Icon(
+                      Icons.home_work_rounded,
+                      size: 145,
+                      color: colors.onPrimary.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isOwner
+                            ? 'TEMUKAN PENGHUNI KOST'
+                            : 'TEMUKAN TEMPAT PULANG',
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelMedium
+                            ?.copyWith(
+                          color: colors.onPrimary
+                              .withValues(alpha: 0.78),
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      Text(
+                        isOwner
+                            ? 'kelola kost,\nkembangkan usahamu.'
+                            : 'Ruang nyaman,\nawal cerita baru.',
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(
+                          color: colors.onPrimary,
+                          fontWeight: FontWeight.w800,
+                          height: 1.14,
+                          letterSpacing: -0.7,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        isOwner
+                            ? 'temukan penghuni yang cocok dengan kost mu.'
+                            : 'temukan kost yang cocok dengan ritme hidupmu.',
+                        style: TextStyle(
+                          color: colors.onPrimary.withValues(alpha: 0.82),
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          _HeroStat(
+                            value: '${appState.items.length}+',
+                            label: isOwner
+                                ? 'pencari kost'
+                                : 'Pilihan kost',
+                            color: colors.onPrimary,
+                          ),
+                          const SizedBox(width: 24),
+                          _HeroStat(
+                            value: '${categories.length}',
+                            label: 'Kategori',
+                            color: colors.onPrimary,
+                          ),
                         ],
                       ),
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          right: -18,
-                          top: -28,
-                          child: Icon(
-                            Icons.home_work_rounded,
-                            size: 145,
-                            color: colors.onPrimary.withValues(alpha: 0.08),
-                          ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              isOwner
-                                  ? 'TEMUKAN PENGHUNI KOST'
-                                  : 'TEMUKAN TEMPAT PULANG',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.copyWith(
-                                color: colors.onPrimary
-                                    .withValues(alpha: 0.78),
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.3,
-                              ),
-                            ),
-                            const SizedBox(height: 9),
-                            Text(
-                              isOwner
-                                  ? 'kelola kost,\nkembangkan usahamu.'
-                                  : 'Ruang nyaman,\nawal cerita baru.',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .headlineSmall
-                                  ?.copyWith(
-                                color: colors.onPrimary,
-                                fontWeight: FontWeight.w800,
-                                height: 1.14,
-                                letterSpacing: -0.7,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              isOwner
-                                  ? 'temukan penghuni yang cocok dengan kost mu.'
-                                  : 'temukan kost yang cocok dengan ritme hidupmu.',
-                              style: TextStyle(
-                                color: colors.onPrimary.withValues(alpha: 0.82),
-                                fontSize: 13,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            Row(
-                              children: [
-                                _HeroStat(
-                                  value: '${appState.items.length}+',
-                                  label: isOwner
-                                      ? 'pencari kost'
-                                      : 'Pilihan kost',
-                                  color: colors.onPrimary,
-                                ),
-                                const SizedBox(width: 24),
-                                _HeroStat(
-                                  value: '${categories.length}',
-                                  label: 'Kategori',
-                                  color: colors.onPrimary,
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                    ],
                   ),
-                  const SizedBox(height: 22),
-                  TextField(
-                    controller: _searchController,
-                    onChanged: (value) => setState(() => _searchQuery = value),
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: _searchQuery.isEmpty
-                          ? null
-                          : IconButton(
-                        tooltip: 'Hapus pencarian',
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _searchQuery = '');
-                        },
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _searchQuery = value),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _searchQuery.isEmpty
+                    ? null
+                    : IconButton(
+                  tooltip: 'Hapus pencarian',
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() => _searchQuery = '');
+                  },
+                ),
+                hintText: 'Cari nama kos atau lokasi',
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    isOwner ? 'kelola kostmu' : 'Jelajahi kategori',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const MapScreen(),
                       ),
-                      hintText: 'Cari nama kos atau lokasi',
+                    );
+                  },
+                  icon: const Icon(Icons.map_outlined, size: 18),
+                  label: const Text('Peta'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 42,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _CategoryChip(
+                      label: 'Semua',
+                      selected: _selectedCategoryId == null,
+                      onTap: () =>
+                          setState(() => _selectedCategoryId = null),
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  Row(
+                  for (final category in categories)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _CategoryChip(
+                        label: category.name,
+                        selected: _selectedCategoryId == category.id,
+                        onTap: () => setState(
+                              () => _selectedCategoryId = category.id,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          isOwner ? 'kelola kostmu' : 'Jelajahi kategori',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w800),
+                      Text(
+                        _searchQuery.isEmpty
+                            ? (isOwner
+                            ? 'kostmu, pilihan mereka'
+                            : 'Pilihan untukmu')
+                            : 'Hasil pencarian',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
                         ),
                       ),
-                      TextButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => const MapScreen(),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.map_outlined, size: 18),
-                        label: const Text('Peta'),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${filteredKost.length} tempat tinggal ditemukan',
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: colors.onSurfaceVariant),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 42,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: _CategoryChip(
-                            label: 'Semua',
-                            selected: _selectedCategoryId == null,
-                            onTap: () =>
-                                setState(() => _selectedCategoryId = null),
-                          ),
-                        ),
-                        for (final category in categories)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: _CategoryChip(
-                              label: category.name,
-                              selected: _selectedCategoryId == category.id,
-                              onTap: () => setState(
-                                    () => _selectedCategoryId = category.id,
-                              ),
-                            ),
-                          ),
-                      ],
+                ),
+                InkWell(
+                  onTap: () => _showFilterBottomSheet(context),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4.0),
+                    child: Icon(
+                      Icons.tune_rounded,
+                      color: colors.primary,
+                      size: 21,
                     ),
                   ),
-                  const SizedBox(height: 22),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _searchQuery.isEmpty
-                                  ? (isOwner
-                                  ? 'kostmu, pilihan mereka'
-                                  : 'Pilihan untukmu')
-                                  : 'Hasil pencarian',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.5,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              '${filteredKost.length} tempat tinggal ditemukan',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(color: colors.onSurfaceVariant),
-                            ),
-                          ],
-                        ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (filteredKost.isEmpty)
+              _EmptySearch(query: _searchQuery)
+            else
+              for (final kost in filteredKost)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: _KostCard(
+                    kost: kost,
+                    category: categoryName(kost),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => DetailScreen(item: kost),
                       ),
-                      InkWell(
-                        onTap: () => _showFilterBottomSheet(context),
-                        borderRadius: BorderRadius.circular(8),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4.0),
-                          child: Icon(
-                            Icons.tune_rounded,
-                            color: colors.primary,
-                            size: 21,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                  const SizedBox(height: 14),
-                  if (filteredKost.isEmpty)
-                    _EmptySearch(query: _searchQuery)
-                  else
-                    for (final kost in filteredKost)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: _KostCard(
-                          kost: kost,
-                          category: categoryName(kost),
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => DetailScreen(item: kost),
-                            ),
-                          ),
-                        ),
-                      ),
+                ),
                 ]),
               ),
             ),
@@ -503,9 +524,9 @@ class _HeaderAction extends StatelessWidget {
       style: IconButton.styleFrom(
         backgroundColor: colors.surfaceContainerLow,
         foregroundColor: colors.onSurfaceVariant,
-        fixedSize: const Size(42, 42),
+        fixedSize: const Size(38, 38),
       ),
-      icon: Icon(icon, size: 19),
+      icon: Icon(icon, size: 18),
     );
   }
 }

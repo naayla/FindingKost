@@ -1,49 +1,29 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import '../models/user_model.dart';
 import '../models/user_role.dart';
 import '../providers/app_state.dart';
-import '../widgets/app_logo.dart';
 import 'main_navigation_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final UserRole initialRole; // Wajib membawa role dari WelcomeScreen
+
+  const LoginScreen({super.key, required this.initialRole});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _formKey = GlobalKey<FormState>(); // Ditambahkan FormKey untuk validasi
+  final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  UserRole _selectedRole = UserRole.pencariKost;
   bool _obscurePassword = true;
-  bool _isLoading = false; // Indikator loading saat proses masuk
-
-  @override
-  void initState() {
-    super.initState();
-    _loadSavedAccount();
-  }
-
-  Future<void> _loadSavedAccount() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedEmail = prefs.getString('user_email');
-    final savedPassword = prefs.getString('user_password');
-
-    if (savedEmail != null && savedEmail.isNotEmpty) {
-      setState(() {
-        _emailController.text = savedEmail;
-        if (savedPassword != null && savedPassword.isNotEmpty) {
-          _passwordController.text = savedPassword;
-        }
-      });
-    }
-  }
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -52,8 +32,7 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  // Fungsi Login yang terhubung ke Firebase Authentication
-  Future<void> _loginAsRole(UserRole role) async {
+  Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -61,50 +40,68 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      // 1. Autentikasi dengan Firebase Auth
-      UserCredential userCredential = await FirebaseAuth.instance.signInWithEmailAndPassword(
+      UserCredential userCredential =
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
 
-      final appState = context.read<AppState>();
+      final uid = userCredential.user!.uid;
+      final userEmail =
+          userCredential.user?.email ?? _emailController.text.trim();
+
+      final userDoc =
+      await FirebaseFirestore.instance.collection('users').doc(uid).get();
+
       final prefs = await SharedPreferences.getInstance();
 
-      final savedName = prefs.getString('user_name');
-      final savedPhone = prefs.getString('user_phone');
-      final savedInstitution = prefs.getString('user_institution');
-      final userEmail = userCredential.user?.email ?? _emailController.text.trim();
+      UserRole actualRole = widget.initialRole;
+      String userName = prefs.getString('user_name') ?? '';
+      String userPhone = prefs.getString('user_phone') ?? '';
+      String userInstitution = prefs.getString('user_institution') ?? '';
 
-      // 2. Set data user ke AppState sesuai role yang dipilih
-      if (role == UserRole.pemilikKost) {
-        appState.setCurrentUser(
-          UserModel(
-            id: userCredential.user?.uid ?? 'user_owner_1',
-            name: (savedName != null && savedName.isNotEmpty) ? savedName : 'Pemilik Kos',
-            email: userEmail,
-            phone: savedPhone ?? '',
-            role: UserRole.pemilikKost,
-            institutionOrBusiness: savedInstitution ?? 'Pemilik Kos Mandiri',
-          ),
-        );
-      } else {
-        appState.setCurrentUser(
-          UserModel(
-            id: userCredential.user?.uid ?? 'user_seeker_1',
-            name: (savedName != null && savedName.isNotEmpty) ? savedName : 'Pencari Kost',
-            email: userEmail,
-            phone: savedPhone ?? '',
-            role: UserRole.pencariKost,
-            institutionOrBusiness: savedInstitution ?? '',
-          ),
-        );
+      if (userDoc.exists && userDoc.data() != null) {
+        final data = userDoc.data()!;
+        final roleStr = (data['role'] ?? '').toString();
+
+        if (roleStr == 'pemilik') {
+          actualRole = UserRole.pemilikKost;
+        } else if (roleStr == 'pencari') {
+          actualRole = UserRole.pencariKost;
+        }
+
+        userName = (data['name'] ?? userName).toString();
+        userPhone = (data['phone'] ?? userPhone).toString();
+        userInstitution =
+            (data['institutionOrBusiness'] ?? userInstitution).toString();
+
+        await prefs.setString('user_name', userName);
+        await prefs.setString('user_email', userEmail);
+        await prefs.setString('user_phone', userPhone);
+        await prefs.setString(
+            'user_role', actualRole == UserRole.pemilikKost ? 'pemilik' : 'pencari');
+        await prefs.setString('user_institution', userInstitution);
+      }
+
+      if (userName.isEmpty) {
+        userName = actualRole == UserRole.pemilikKost
+            ? 'Pemilik Kos'
+            : 'Pencari Kost';
+      }
+      if (userInstitution.isEmpty && actualRole == UserRole.pemilikKost) {
+        userInstitution = 'Pemilik Kos Mandiri';
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Login Berhasil! Selamat datang.'),
-            backgroundColor: Color(0xFF2D6A4F),
+        final appState = context.read<AppState>();
+        appState.setCurrentUser(
+          UserModel(
+            id: uid,
+            name: userName,
+            email: userEmail,
+            phone: userPhone,
+            role: actualRole,
+            institutionOrBusiness: userInstitution,
           ),
         );
 
@@ -129,19 +126,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text(message), backgroundColor: Colors.red),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Terjadi kesalahan: $e'),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text('Terjadi kesalahan: $e'), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -157,367 +148,163 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isDarkMode = context.watch<AppState>().isDarkMode;
-
-    final headerTextColor = isDarkMode ? Colors.white : const Color(0xFF1E293B);
-    final subtextColor = isDarkMode ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
-
-    final isSeeker = _selectedRole == UserRole.pencariKost;
+    final isSeeker = widget.initialRole == UserRole.pencariKost;
 
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
-          gradient: isDarkMode
-              ? LinearGradient(
-            colors: [
-              colors.surface,
-              colors.surfaceContainer,
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          )
-              : const LinearGradient(
-            colors: [
-              Color(0xFFE2EBE4),
-              Color(0xFFF7F0E6),
-              Color(0xFFFAF8F5),
-            ],
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-          ),
-        ),
+        decoration: BoxDecoration(color: colors.surface),
         child: SafeArea(
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(
-                      key: const Key('theme-toggle'),
+                      icon: Icon(Icons.arrow_back, color: colors.onSurface),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    IconButton(
                       tooltip: 'Ganti tema',
                       onPressed: context.read<AppState>().toggleDarkMode,
                       icon: Icon(
-                        isDarkMode
-                            ? Icons.light_mode_outlined
-                            : Icons.dark_mode_outlined,
-                        color: headerTextColor,
+                        isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                        color: colors.onSurface,
                       ),
                     ),
                   ],
                 ),
               ),
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                  child: Center(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 440),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Transform.scale(
-                            scale: 0.85,
-                            alignment: Alignment.centerLeft,
-                            child: const AppLogo(),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            isSeeker ? 'Selamat Datang Finder' : 'Portal Pemilik Kos',
-                            style: Theme.of(context)
-                                .textTheme
-                                .headlineMedium
-                                ?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: headerTextColor,
-                              letterSpacing: -0.5,
+                      constraints: const BoxConstraints(maxWidth: 400),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 60,
+                              height: 60,
+                              decoration: BoxDecoration(
+                                color: colors.primary.withValues(alpha: 0.15),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.home_rounded, // <-- Diubah dari Icons.eco_rounded menjadi ikon rumah
+                                color: colors.primary,
+                                size: 30,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            width: 290,
-                            child: Text(
-                              isSeeker
-                                  ? 'Masuk untuk mulai mencari dan memesan kos impianmu.'
-                                  : 'Masuk untuk mengelola properti, kamar, dan pesan masuk.',
+                            const SizedBox(height: 16),
+                            Text(
+                              isSeeker ? 'Your journey starts here' : 'Portal Pemilik Kos',
                               style: TextStyle(
-                                color: subtextColor,
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: colors.onSurface,
+                                letterSpacing: -0.5,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              isSeeker ? 'Telusuri perjalananmu' : 'Kelola properti dengan mudah',
+                              style: TextStyle(
                                 fontSize: 14,
-                                height: 1.4,
+                                color: colors.onSurfaceVariant,
                                 fontWeight: FontWeight.w500,
                               ),
+                              textAlign: TextAlign.center,
                             ),
-                          ),
-                          const SizedBox(height: 20),
+                            const SizedBox(height: 32),
 
-                          Card(
-                            elevation: isDarkMode ? 1 : 4,
-                            shadowColor: Colors.black.withValues(alpha: 0.08),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                            color: isDarkMode
-                                ? colors.surfaceContainer
-                                : Colors.white,
-                            child: Padding(
-                              padding: const EdgeInsets.all(20.0),
-                              child: Form(
-                                key: _formKey, // Dibungkus dengan Form Widget
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      height: 46,
-                                      padding: const EdgeInsets.all(4),
-                                      decoration: BoxDecoration(
-                                        color: colors.surfaceContainerHighest
-                                            .withValues(alpha: 0.5),
-                                        borderRadius: BorderRadius.circular(23),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: GestureDetector(
-                                              onTap: () => setState(() =>
-                                              _selectedRole =
-                                                  UserRole.pencariKost),
-                                              child: Container(
-                                                alignment: Alignment.center,
-                                                decoration: BoxDecoration(
-                                                  color: isSeeker
-                                                      ? colors.primary
-                                                      : Colors.transparent,
-                                                  borderRadius:
-                                                  BorderRadius.circular(19),
-                                                ),
-                                                child: Row(
-                                                  mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                                  children: [
-                                                    Icon(
-                                                      Icons.search_rounded,
-                                                      size: 16,
-                                                      color: isSeeker
-                                                          ? colors.onPrimary
-                                                          : colors.onSurface,
-                                                    ),
-                                                    const SizedBox(width: 6),
-                                                    Text(
-                                                      'Pencari Kost',
-                                                      style: TextStyle(
-                                                        fontSize: 12,
-                                                        fontWeight:
-                                                        FontWeight.w700,
-                                                        color: isSeeker
-                                                            ? colors.onPrimary
-                                                            : colors.onSurface,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          Expanded(
-                                            child: GestureDetector(
-                                              onTap: () => setState(() =>
-                                              _selectedRole =
-                                                  UserRole.pemilikKost),
-                                              child: Container(
-                                                alignment: Alignment.center,
-                                                decoration: BoxDecoration(
-                                                  color: !isSeeker
-                                                      ? colors.primary
-                                                      : Colors.transparent,
-                                                  borderRadius:
-                                                  BorderRadius.circular(19),
-                                                ),
-                                                child: Row(
-                                                  mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                                  children: [
-                                                    Icon(
-                                                      Icons.storefront_rounded,
-                                                      size: 16,
-                                                      color: !isSeeker
-                                                          ? colors.onPrimary
-                                                          : colors.onSurface,
-                                                    ),
-                                                    const SizedBox(width: 6),
-                                                    Text(
-                                                      'Pemilik Kos',
-                                                      style: TextStyle(
-                                                        fontSize: 12,
-                                                        fontWeight:
-                                                        FontWeight.w700,
-                                                        color: !isSeeker
-                                                            ? colors.onPrimary
-                                                            : colors.onSurface,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(height: 20),
-
-                                    Text(
-                                      'Email',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: colors.onSurfaceVariant,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    TextFormField( // Diubah ke TextFormField agar bisa divalidasi
-                                      controller: _emailController,
-                                      keyboardType: TextInputType.emailAddress,
-                                      style: const TextStyle(fontSize: 14),
-                                      validator: (value) {
-                                        if (value == null || value.trim().isEmpty) {
-                                          return 'Email tidak boleh kosong';
-                                        }
-                                        return null;
-                                      },
-                                      decoration: const InputDecoration(
-                                        contentPadding: EdgeInsets.symmetric(
-                                          vertical: 14,
-                                          horizontal: 16,
-                                        ),
-                                        prefixIcon: Icon(
-                                            Icons.mail_outline_rounded,
-                                            size: 20),
-                                        hintText: 'Masukkan email anda',
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-
-                                    Text(
-                                      'Kata sandi',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: colors.onSurfaceVariant,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    TextFormField( // Diubah ke TextFormField agar bisa divalidasi
-                                      controller: _passwordController,
-                                      obscureText: _obscurePassword,
-                                      style: const TextStyle(fontSize: 14),
-                                      validator: (value) {
-                                        if (value == null || value.trim().isEmpty) {
-                                          return 'Kata sandi tidak boleh kosong';
-                                        }
-                                        return null;
-                                      },
-                                      decoration: InputDecoration(
-                                        contentPadding:
-                                        const EdgeInsets.symmetric(
-                                          vertical: 14,
-                                          horizontal: 16,
-                                        ),
-                                        prefixIcon: const Icon(
-                                            Icons.lock_outline_rounded,
-                                            size: 20),
-                                        suffixIcon: IconButton(
-                                          icon: Icon(
-                                            _obscurePassword
-                                                ? Icons.visibility_off_outlined
-                                                : Icons.visibility_outlined,
-                                            size: 20,
-                                          ),
-                                          onPressed: () {
-                                            setState(() {
-                                              _obscurePassword =
-                                              !_obscurePassword;
-                                            });
-                                          },
-                                        ),
-                                        hintText: 'Masukkan sandi anda',
-                                      ),
-                                    ),
-                                    const SizedBox(height: 20),
-
-                                    SizedBox(
-                                      width: double.infinity,
-                                      height: 50,
-                                      child: FilledButton(
-                                        onPressed: _isLoading
-                                            ? null
-                                            : () => _loginAsRole(_selectedRole),
-                                        style: FilledButton.styleFrom(
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                            BorderRadius.circular(25),
-                                          ),
-                                        ),
-                                        child: _isLoading
-                                            ? const SizedBox(
-                                          width: 20,
-                                          height: 20,
-                                          child: CircularProgressIndicator(
-                                            color: Colors.white,
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                            : Text(
-                                          isSeeker
-                                              ? 'Masuk sebagai Pencari Kost'
-                                              : 'Masuk sebagai Pemilik Kos',
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          'Belum punya akun? ',
-                                          style: TextStyle(
-                                            color: colors.onSurfaceVariant,
-                                            fontSize: 13,
-                                          ),
-                                        ),
-                                        GestureDetector(
-                                          onTap: () {
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute<void>(
-                                                builder: (_) =>
-                                                const RegisterScreen(),
-                                              ),
-                                            ).then((_) {
-                                              _loadSavedAccount();
-                                            });
-                                          },
-                                          child: Text(
-                                            'Daftar sekarang',
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.bold,
-                                              color: colors.primary,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
+                            // Field E-mail
+                            TextFormField(
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              style: const TextStyle(fontSize: 14),
+                              validator: (v) => v == null || v.trim().isEmpty ? 'Email tidak boleh kosong' : null,
+                              decoration: InputDecoration(
+                                filled: true,
+                                fillColor: colors.surfaceContainerHighest.withValues(alpha: 0.4),
+                                contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+                                prefixIcon: Icon(Icons.mail_outline_rounded, size: 20, color: colors.onSurfaceVariant),
+                                hintText: 'E-mail',
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
                               ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 14),
+
+                            // Field Password
+                            TextFormField(
+                              controller: _passwordController,
+                              obscureText: _obscurePassword,
+                              style: const TextStyle(fontSize: 14),
+                              validator: (v) => v == null || v.trim().isEmpty ? 'Kata sandi tidak boleh kosong' : null,
+                              decoration: InputDecoration(
+                                filled: true,
+                                fillColor: colors.surfaceContainerHighest.withValues(alpha: 0.4),
+                                contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+                                prefixIcon: Icon(Icons.lock_outline_rounded, size: 20, color: colors.onSurfaceVariant),
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                                    size: 20,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                                ),
+                                hintText: 'Password',
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+
+                            // Tombol Sign In Utama
+                            SizedBox(
+                              width: double.infinity,
+                              height: 52,
+                              child: FilledButton(
+                                onPressed: _isLoading ? null : _handleLogin,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: colors.primary,
+                                  foregroundColor: colors.onPrimary,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+                                  elevation: 0,
+                                ),
+                                child: _isLoading
+                                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                                    : const Text('Sign in', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+
+                            // Tautan ke Register
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text('Don\'t have an account? ', style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13)),
+                                GestureDetector(
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(builder: (_) => RegisterScreen(initialRole: widget.initialRole)),
+                                    );
+                                  },
+                                  child: Text(
+                                    'Sign up',
+                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: colors.primary),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

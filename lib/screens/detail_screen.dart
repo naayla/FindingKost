@@ -41,11 +41,11 @@ class DetailScreen extends StatelessWidget {
     );
   }
 
-  void _showBookingDialog(BuildContext context, Kost currentItem) {
+  void _showBookingDialog(BuildContext context, Kost currentItem, {String initialDuration = '3 Bulan'}) {
     final appState = context.read<AppState>();
     final userName = appState.currentUser.name;
     final userEmail = appState.currentUser.email;
-    String duration = '3 Bulan';
+    String duration = initialDuration;
     String startDate = 'Segera (Bulan ini)';
     String seekerGender = 'Pria';
     String seekerMarriageStatus = 'Belum Menikah';
@@ -244,6 +244,17 @@ class DetailScreen extends StatelessWidget {
           if (includeLaundry) extra += 100000;
           final total = (numericPrice * months) + (extra * months);
 
+          String durationStr = '$months Bulan';
+          if (months >= 12) {
+            durationStr = '1 Tahun';
+          } else if (months == 6) {
+            durationStr = '6 Bulan';
+          } else if (months == 1) {
+            durationStr = '1 Bulan';
+          } else {
+            durationStr = '3 Bulan';
+          }
+
           return Padding(
             padding: const EdgeInsets.all(24.0),
             child: Column(
@@ -309,12 +320,26 @@ class DetailScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(sheetContext),
-                    child: const Text('Tutup'),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(sheetContext),
+                        child: const Text('Tutup'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: FilledButton(
+                        onPressed: () {
+                          Navigator.pop(sheetContext);
+                          _showBookingDialog(context, currentItem, initialDuration: durationStr);
+                        },
+                        child: const Text('Ajukan Sewa'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
