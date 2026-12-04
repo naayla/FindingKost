@@ -146,6 +146,7 @@ class FirebaseService {
 
   Future<bool> approveBooking(String bookingId, String kostId) async {
     try {
+      print('APPROVE mulai: bookingId=$bookingId, kostId=$kostId');
       await _firestore.runTransaction((tx) async {
         final bookingRef = _firestore.collection('bookings').doc(bookingId);
         final bookingSnap = await tx.get(bookingRef);
@@ -153,27 +154,35 @@ class FirebaseService {
         DocumentSnapshot<Map<String, dynamic>>? kostSnap;
         DocumentReference<Map<String, dynamic>>? kostRef;
         if (kostId.isNotEmpty) {
-          kostRef = _firestore.collection('kost').doc(kostId);
+          kostRef = _firestore.collection('kosts').doc(kostId);
           kostSnap = await tx.get(kostRef);
         }
-        if (!bookingSnap.exists || bookingSnap.data()?['status'] != 'pending'){
+
+        print('APPROVE status booking=${bookingSnap.data()?['status']}, '
+            'kost ditemukan=${kostSnap?.exists}, '
+            'availableRooms=${kostSnap?.data()?['availableRooms']}');
+
+        if (!bookingSnap.exists || bookingSnap.data()?['status'] != 'pending') {
           throw Exception('Pengajuan sudah diproses.');
         }
-        tx.update (bookingRef, {'status': 'approved'});
+
+        tx.update(bookingRef, {'status': 'approved'});
 
         if (kostRef != null && kostSnap != null && kostSnap.exists) {
           final current =
           ((kostSnap.data()?['availableRooms'] ?? 3) as num).toInt();
-          final remaining = current > 0? current -1 : 0;
+          final remaining = current > 0 ? current - 1 : 0;
+          print('APPROVE kamar: $current -> $remaining');
           tx.update(kostRef, {
             'availableRooms': remaining,
             'isAvailable': remaining > 0,
           });
         }
       });
+      print('APPROVE selesai sukses');
       return true;
     } catch (e) {
-      print ('Error approving booking: $e');
+      print('Error approving booking: $e');
       return false;
     }
   }
