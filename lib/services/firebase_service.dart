@@ -203,7 +203,7 @@ class FirebaseService {
         'phone': phone,
         'role': role,
         'institutionOrBusiness': institutionOrBusiness ??'',
-        'updateAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       return true;
     } catch (e) {
@@ -212,7 +212,7 @@ class FirebaseService {
     }
   }
 
-  Future<bool> senMessage({
+  Future<bool> sendMessage({
     required String kostId,
     required String kostTitle,
     required String seekerId,
@@ -233,18 +233,18 @@ class FirebaseService {
       });
       return true;
     } catch (e) {
-      print ('Error sending messageL $e');
+      print ('Error sending message: $e');
       return false;
     }
   }
 
-  Stream<QuerySnapshot<Map<String, dynamic>>> getMessageStream() {
-    return _firestore.collection('message').snapshots();
+  Stream<QuerySnapshot<Map<String, dynamic>>> getMessagesStream() {
+    return _firestore.collection('messages').snapshots();
   }
 
   Future<bool> markMessageRead(String messageId) async{
     try {
-      await _firestore.collection('message').doc(messageId).update({
+      await _firestore.collection('messages').doc(messageId).update({
         'isRead': true,
       });
       return true;
@@ -259,7 +259,7 @@ class FirebaseService {
       final doc = await _firestore.collection('favorites').doc(userId).get();
       if (!doc.exists) return null;
       return List<String>.from(doc.data()?['kostIds'] ?? []);
-    }catch (e) {
+    } catch (e) {
       print('Error getting favorites: $e');
       return null;
     }
@@ -270,11 +270,11 @@ class FirebaseService {
       await _firestore.collection('favorites').doc(userId).set({
         'userId': userId,
         'kostIds': kostIds,
-        'updateAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       return true;
     } catch (e) {
-      print('Error saving Fvorites: $e');
+      print('Error saving Favorites: $e');
       return false;
     }
   }

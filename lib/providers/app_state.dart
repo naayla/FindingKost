@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/booking_model.dart';
 import '../models/category.dart';
 import '../models/kost_model.dart';
@@ -16,6 +17,7 @@ class AppState extends ChangeNotifier {
 
   final FirebaseService _firebaseService;
   StreamSubscription<List<Kost>>? _kostsSubscription;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _messagesSubscription;
 
   void toggleDarkMode() {
     _isDarkMode = !_isDarkMode;
@@ -40,6 +42,7 @@ class AppState extends ChangeNotifier {
     _currentUser = user;
     _favoriteKostIds.clear();
     _favoriteLoad = _loadFavoriteKostIds(user.id);
+    _listenMessages();
     notifyListeners();
   }
 
@@ -87,7 +90,13 @@ class AppState extends ChangeNotifier {
         _favoriteStorageKey(_currentUser.id),
         _favoriteKostIds,
       );
-      if (saved) return true;
+      if (saved) {
+        await _firebaseService.saveFavoriteKostId(
+          _currentUser.id,
+          _favoriteKostIds,
+        );
+        return true;
+      }
     } catch (error, stackTrace) {
       _favoriteKostIds
         ..clear()
@@ -151,6 +160,22 @@ class AppState extends ChangeNotifier {
       }
     }
     notifyListeners();
+
+    final cloudIds = await _firebaseService.getFavoriteKostIds(userId);
+    if (_currentUser.id != userId) return;
+
+    if (cloudIds != null) {
+      _favoriteKostIds
+        ..clear()
+        ..addAll(cloudIds);
+      await preferences.setStringList(
+        _favoriteStorageKey(userId),
+        _favoriteKostIds,
+      );
+      notifyListeners();
+    } else if (_favoriteKostIds.isNotEmpty) {
+      await _firebaseService.saveFavoriteKostId(userId, _favoriteKostIds);
+    }
   }
 
   Future<void> _loadDataFromFirebase() async {
@@ -204,6 +229,7 @@ class AppState extends ChangeNotifier {
   @override
   void dispose() {
     _kostsSubscription?.cancel();
+    _messagesSubscription?.cancel();
     super.dispose();
   }
 
@@ -377,8 +403,17 @@ class AppState extends ChangeNotifier {
 
   List<MessageModel> get ownerMessages => _ownerMessages;
 
-  void sendOwnerMessage(MessageModel msg) {
-    _ownerMessages.insert(0, msg);
+  Future<void> sendOwnerMessage(MessageModel msg) async {
+    final ok = await _firebaseService.sendMessage(
+      kostId: msg.kostId,
+      kostTitle: msg.kostTitle,
+      seekerId: _currentUser.id,
+      seekerName: msg.seekerName,
+      seekerEmail: msg.seekerEmail,
+      message: msg.message,
+    );
+    if (!ok) return;
+
     _activityLogs.insert(
       0,
       'Mengirim pesan chat ke pemilik kos ${msg.kostTitle}',
@@ -392,6 +427,39 @@ class AppState extends ChangeNotifier {
       _ownerMessages[index].isRead = true;
       notifyListeners();
     }
+    _firebaseService.markMessageRead(id);
+  }
+
+  // Mendengarkan pesan masuk secara real-time dari Firestore
+  void _listenMessages() {
+    _messagesSubscription?.cancel();
+    _messagesSubscription = _firebaseService.getMessagesStream().listen(
+          (snapshot) {
+        final messages = snapshot.docs.map((doc) {
+          final data = doc.data();
+          return MessageModel(
+            id: doc.id,
+            kostId: (data['kostId'] ?? '').toString(),
+            kostTitle: (data['kostTitle'] ?? '').toString(),
+            seekerName: (data['seekerName'] ?? '').toString(),
+            seekerEmail: (data['seekerEmail'] ?? '').toString(),
+            message: (data['message'] ?? '').toString(),
+            createdAt:
+            (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+            isRead: data['isRead'] == true,
+          );
+        }).toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+        _ownerMessages
+          ..clear()
+          ..addAll(messages);
+        notifyListeners();
+      },
+      onError: (e) {
+        print('Gagal mendengarkan pesan: $e');
+      },
+    );
   }
 
   final List<Map<String, dynamic>> _notifications = [];
