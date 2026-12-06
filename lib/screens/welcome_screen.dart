@@ -142,7 +142,7 @@ class WelcomeScreen extends StatelessWidget {
                         children: [
                           SizedBox(width: 8),
                           Text(
-                            'Masuk sebagai Pencari Kost',
+                            'Masuk sebagai Pencari Kos',
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
