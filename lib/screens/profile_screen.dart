@@ -11,7 +11,9 @@ import 'settings_screen.dart';
 import '../services/firebase_service.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final VoidCallback? onNavigateToCatalog; // 1. Tambahkan parameter callback
+
+  const ProfileScreen({super.key, this.onNavigateToCatalog});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -120,6 +122,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return '?';
   }
 
+  // 2. Tangani tombol kembali agar langsung ke tab Katalog jika dibuka dari menu bawah
+  void _handleBackNavigation() {
+    if (widget.onNavigateToCatalog != null) {
+      widget.onNavigateToCatalog!();
+    } else if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -145,6 +156,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: _handleBackNavigation, // 3. Sambungkan ke fungsi back kustom
+        ),
         title: const Text(
           'Profil Pengguna',
           style: TextStyle(fontWeight: FontWeight.bold),

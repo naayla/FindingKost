@@ -3,12 +3,16 @@ import 'package:provider/provider.dart';
 import '../models/kost_model.dart';
 import '../providers/app_state.dart';
 import '../widgets/kost_image.dart';
-import 'main_navigation_screen.dart';
 
 class FormItemScreen extends StatefulWidget {
   final Kost? itemToEdit;
+  final VoidCallback? onNavigateToCatalog; // 1. Tambahkan parameter ini
 
-  const FormItemScreen({super.key, this.itemToEdit});
+  const FormItemScreen({
+    super.key,
+    this.itemToEdit,
+    this.onNavigateToCatalog, // 2. Daftarkan di constructor
+  });
 
   @override
   State<FormItemScreen> createState() => _FormItemScreenState();
@@ -166,21 +170,19 @@ class _FormItemScreenState extends State<FormItemScreen> {
       ),
     );
 
-    if (Navigator.canPop(context)) {
-      Navigator.pop(context);
-    }
+    // Panggil fungsi back setelah simpan sukses
+    _handleBackNavigation();
   }
 
   void _handleBackNavigation() {
-    if (Navigator.canPop(context)) {
+    // Jika mode edit (dibuka via Navigator.push), tutup halaman pakai pop biasa
+    if (widget.itemToEdit != null && Navigator.canPop(context)) {
       Navigator.pop(context);
-    } else {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const MainNavigationScreen(),
-        ),
-      );
+    } else if (widget.onNavigateToCatalog != null) {
+      // Jika dibuka dari tab menu bawah, arahkan kembali ke tab Katalog (index 0)
+      widget.onNavigateToCatalog!();
+    } else if (Navigator.canPop(context)) {
+      Navigator.pop(context);
     }
   }
 
