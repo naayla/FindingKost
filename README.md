@@ -1,4 +1,4 @@
-# 🏠 Finding Kost — Aplikasi Pencarian & Pengelolaan Kos Kampus
+# Finding Kost — Aplikasi Pencarian & Pengelolaan Kos Kampus
 
 ![Build & Release APK](https://github.com/naayla/FindingKost/actions/workflows/build-release.yml/badge.svg)
 ![Flutter](https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter)
@@ -9,21 +9,21 @@ Aplikasi mobile berbasis **Flutter** untuk pencarian, pemesanan, dan pengelolaan
 
 ---
 
-## ✨ Fitur Utama
+## Fitur Utama
 
-### 👤 Pencari Kos (Mahasiswa)
+### Pencari Kos (Mahasiswa)
 * **Autentikasi & Manajemen Akun**: Registrasi dan login aman menggunakan Firebase Authentication dengan pembagian peran (*role-based access*).
 * **Katalog & Pencarian Kos**: Menjelajahi daftar kos di sekitar USU lengkap dengan detail harga, fasilitas, lokasi, dan ketersediaan kamar.
 * **Booking & Riwayat Pesanan**: Mengajukan pemesanan kamar kos langsung dari aplikasi dan memantau status pesanan.
 * **Navigasi Intuitif**: Dilengkapi *bottom navigation bar* dan manajemen *back-navigation* yang mulus antar-tab.
 
-### 🏢 Pemilik Kos (Owner)
+### Pemilik Kos (Owner)
 * **Kelola Properti Kos**: Menambah, memperbarui, dan menghapus data unit kos beserta rincian fasilitas dan tarif sewa.
 * **Manajemen Pesanan Masuk (*Inbox*)**: Menerima atau mengelola pengajuan sewa dari calon penghuni kos secara *real-time*.
 
 ---
 
-## 🛠️ Teknologi & Arsitektur
+## Teknologi & Arsitektur
 
 * **Framework**: Flutter (`3.47.9`) & Dart (`3.13.7`)
 * **State Management**: Provider (`ChangeNotifier`)
@@ -32,15 +32,15 @@ Aplikasi mobile berbasis **Flutter** untuk pencarian, pemesanan, dan pengelolaan
 
 ---
 
-## 📦 Download Aplikasi (Release APK)
+## Download Aplikasi (Release APK)
 
 File instalasi Android (`app-release.apk`) dibangun secara otomatis melalui pipeline **GitHub Actions** dan sudah ditandatangani menggunakan *release keystore*.
 
-👉 **[Unduh APK Terbaru di Halaman GitHub Releases](https://github.com/naayla/FindingKost/releases)**
+ **[Unduh APK Terbaru di Halaman GitHub Releases](https://github.com/naayla/FindingKost/releases)**
 
 ---
 
-## 🚀 Petunjuk Setup & Cara Menjalankan (Lokal)
+## Petunjuk Setup & Cara Menjalankan (Lokal)
 
 ### Persyaratan Sistem
 * **Flutter SDK**: `3.47.9` (atau `^3.47.0`)
