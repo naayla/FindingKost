@@ -7,8 +7,8 @@ Aplikasi Flutter frontend untuk pencarian, pemesanan, dan pengelolaan kos terdek
 ## 🚀 Petunjuk Setup & Cara Menjalankan
 
 ### Persyaratan Sistem
-* **Flutter SDK**: ^3.13.2[cite: 14]
-* **Dart SDK**: ^3.13.2[cite: 14]
+* **Flutter SDK**: ^3.13.2
+* **Dart SDK**: ^3.13.2
 * **Editor**: Visual Studio Code / Android Studio
 
 ### Langkah-Langkah Menjalankan Proyek
