@@ -86,3 +86,38 @@ jobs:
         with:
           name: finding-kost-${{ steps.get_version.outputs.version }}
           path: build/app/outputs/flutter-apk/app-release.apk
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: finding-kost-${{ needs.build.outputs.version }}
+          path: ./
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v${{ needs.build.outputs.version }}-${{ github.run_number }}
+          name: FindingKost v${{ needs.build.outputs.version }} (Build #${{ github.run_number }})
+          files: app-release.apk
+          body: |
+            ## FindingKost v${{ needs.build.outputs.version }}
+
+            ### 📱 Download
+            Unduh file `app-release.apk` di bawah untuk menginstal di perangkat Android.
+
+            ### 🔒 Keamanan
+            - Ditandatangani dengan *release keystore* produksi
+            - Konfigurasi Firebase & Firestore aktif
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
