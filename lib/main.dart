@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'providers/app_state.dart';
+import 'providers/chatbot_provider.dart';
 import 'screens/welcome_screen.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await dotenv.load(fileName: '.env');
 
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
@@ -20,8 +24,11 @@ class FindingKostApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => AppState(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AppState()),
+        ChangeNotifierProvider(create: (_) => ChatbotProvider()),
+      ],
       child: const _FindingKostAppView(),
     );
   }
@@ -65,7 +72,6 @@ class _FindingKostAppView extends StatelessWidget {
   }
 }
 
-// Dibuat publik (tanpa underscore '_') agar bisa diakses oleh file/screen lain jika diperlukan
 ThemeData buildTheme(ColorScheme colors) {
   return ThemeData(
     useMaterial3: true,

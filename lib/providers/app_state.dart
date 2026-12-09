@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/booking_model.dart';
 import '../models/category.dart';
 import '../models/kost_model.dart';
@@ -37,6 +37,7 @@ class AppState extends ChangeNotifier {
   UserRole get currentRole => _currentUser.role;
   bool get isOwner => _currentUser.role == UserRole.pemilikKost;
   bool get isSeeker => _currentUser.role == UserRole.pencariKost;
+  bool get isAdmin => _currentUser.role.name == 'admin';
 
   void setCurrentUser(UserModel user) {
     _currentUser = user;
@@ -48,6 +49,7 @@ class AppState extends ChangeNotifier {
 
   void setRole(UserRole role) {
     _currentUser = _currentUser.copyWith(role: role);
+    _listenMessages();
     notifyListeners();
   }
 
@@ -67,7 +69,7 @@ class AppState extends ChangeNotifier {
   }
 
   static const _favoriteStorageKeyPrefix = 'favorite_kost_ids_';
-  final List<String> _favoriteKostIds = [];
+  final _favoriteKostIds = <String>[];
   Future<void> _favoriteLoad = Future<void>.value();
 
   List<String> get favoriteKostIds => List.unmodifiable(_favoriteKostIds);
@@ -116,7 +118,7 @@ class AppState extends ChangeNotifier {
     return _kostList.where((k) => _favoriteKostIds.contains(k.id)).toList();
   }
 
-  final List<Category> _categories = [
+  final _categories = <Category>[
     Category(id: 'cat_1', name: 'Putri', iconName: 'female'),
     Category(id: 'cat_2', name: 'Putra', iconName: 'male'),
     Category(id: 'cat_3', name: 'Campur', iconName: 'people'),
@@ -125,7 +127,7 @@ class AppState extends ChangeNotifier {
   ];
 
   List<Category> get categories => _categories;
-  List<Kost> _kostList = [];
+  var _kostList = <Kost>[];
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
@@ -203,6 +205,7 @@ class AppState extends ChangeNotifier {
   }
 
   List<Kost> get ownerItems {
+    if (isAdmin) return _kostList;
     if (currentRole == UserRole.pemilikKost) {
       return _kostList
           .where(
@@ -309,7 +312,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  final List<BookingModel> _bookings = [];
+  final _bookings = <BookingModel>[];
   List<BookingModel> get bookings => _bookings;
 
   void addBooking(BookingModel booking) {
@@ -344,7 +347,7 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  final Map<String, List<ReviewModel>> _reviewsMap = {
+  final _reviewsMap = <String, List<ReviewModel>>{
     '1': [
       ReviewModel(
         id: 'r1',
@@ -388,7 +391,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  final List<String> _activityLogs = [
+  final _activityLogs = <String>[
     'Masuk ke aplikasi Finding Kost',
     'Menjelajahi katalog kos di Medan',
   ];
@@ -399,13 +402,17 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  final List<MessageModel> _ownerMessages = [];
+  final _ownerMessages = <MessageModel>[];
   List<MessageModel> get ownerMessages => _ownerMessages;
 
   Future<void> sendOwnerMessage(MessageModel msg) async {
+    final kostMatch = _kostList.where((k) => k.id == msg.kostId).toList();
+    final resolvedOwnerId = kostMatch.isNotEmpty ? kostMatch.first.ownerId : '';
+
     final ok = await _firebaseService.sendMessage(
       kostId: msg.kostId,
       kostTitle: msg.kostTitle,
+      ownerId: resolvedOwnerId,
       seekerId: _currentUser.id,
       seekerName: msg.seekerName,
       seekerEmail: msg.seekerEmail,
@@ -431,8 +438,15 @@ class AppState extends ChangeNotifier {
 
   void _listenMessages() {
     _messagesSubscription?.cancel();
-    _messagesSubscription = _firebaseService.getMessagesStream().listen(
-      (QuerySnapshot snapshot) {
+
+    Query query = FirebaseFirestore.instance.collection('messages');
+
+    if (!isOwner && !isAdmin) {
+      query = query.where('seekerId', isEqualTo: _currentUser.id);
+    }
+
+    _messagesSubscription = query.snapshots().listen(
+          (QuerySnapshot snapshot) {
         final messages = snapshot.docs.map((doc) {
           final data = doc.data() as Map<String, dynamic>?;
           return MessageModel(
@@ -442,8 +456,10 @@ class AppState extends ChangeNotifier {
             seekerName: (data?['seekerName'] ?? '').toString(),
             seekerEmail: (data?['seekerEmail'] ?? '').toString(),
             message: (data?['message'] ?? '').toString(),
+            reply: data?['reply']?.toString(),
+            isEncrypted: data?['isEncrypted'] == true,
             createdAt:
-                (data?['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+            (data?['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
             isRead: data?['isRead'] == true,
           );
         }).toList()

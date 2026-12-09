@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../models/kost_model.dart';
 import '../models/category.dart';
+import '../models/kost_model.dart';
+import 'chat_encryption_service.dart';
 
 class FirebaseService {
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
@@ -187,6 +188,7 @@ class FirebaseService {
     required String detail,
   }) async {
     try {
+      final encryptedDetail = ChatEncryptionService.encryptMessage(detail);
       await _firestore.collection('complaints').add({
         'kostId': kostId,
         'kostName': kostName,
@@ -195,7 +197,8 @@ class FirebaseService {
         'seekerName': seekerName,
         'seekerEmail': seekerEmail,
         'category': category,
-        'detail': detail,
+        'detail': encryptedDetail,
+        'isEncrypted': true,
         'status': 'Menunggu Tindakan',
         'createdAt': FieldValue.serverTimestamp(),
       });
@@ -250,19 +253,32 @@ class FirebaseService {
   Future<bool> sendMessage({
     required String kostId,
     required String kostTitle,
+    String ownerId = '',
     required String seekerId,
     required String seekerName,
     required String seekerEmail,
     required String message,
   }) async {
     try {
+      var resolvedOwnerId = ownerId.trim();
+      if (resolvedOwnerId.isEmpty && kostId.isNotEmpty) {
+        final kostDoc = await _firestore.collection('kosts').doc(kostId).get();
+        if (kostDoc.exists) {
+          resolvedOwnerId = (kostDoc.data()?['ownerId'] ?? '').toString().trim();
+        }
+      }
+
+      final encryptedMessage = ChatEncryptionService.encryptMessage(message);
+
       await _firestore.collection('messages').add({
         'kostId': kostId,
         'kostTitle': kostTitle,
+        'ownerId': resolvedOwnerId,
         'seekerId': seekerId,
         'seekerName': seekerName,
         'seekerEmail': seekerEmail,
-        'message': message,
+        'message': encryptedMessage,
+        'isEncrypted': true,
         'isRead': false,
         'createdAt': FieldValue.serverTimestamp(),
       });
@@ -275,6 +291,13 @@ class FirebaseService {
 
   Stream<QuerySnapshot> getMessagesStream() {
     return _firestore.collection('messages').snapshots();
+  }
+
+  Stream<QuerySnapshot> getOwnerMessagesStream(String ownerId) {
+    return _firestore
+        .collection('messages')
+        .where('ownerId', isEqualTo: ownerId)
+        .snapshots();
   }
 
   Future<bool> markMessageRead(String messageId) async {
@@ -294,8 +317,15 @@ class FirebaseService {
     required String replyText,
   }) async {
     try {
+      final isAlreadyEncrypted =
+          ChatEncryptionService.decryptMessage(replyText) != replyText;
+      final encryptedReply = isAlreadyEncrypted
+          ? replyText
+          : ChatEncryptionService.encryptMessage(replyText);
+
       await _firestore.collection('messages').doc(messageId).update({
-        'reply': replyText,
+        'reply': encryptedReply,
+        'isEncrypted': true,
         'repliedAt': FieldValue.serverTimestamp(),
         'isRead': true,
       });

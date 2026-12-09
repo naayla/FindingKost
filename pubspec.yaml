@@ -22,6 +22,10 @@ dependencies:
   firebase_core: ^5.2.0
   cloud_firestore: ^7.2.0
   firebase_auth: ^7.1.0
+  flutter_dotenv: ^6.0.2
+  http: ^1.2.2
+  encrypt: ^5.0.3
+  crypto: ^3.0.6
 
 dev_dependencies:
   flutter_test:
@@ -31,3 +35,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - .env

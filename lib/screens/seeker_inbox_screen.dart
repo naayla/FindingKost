@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/app_state.dart';
+import '../services/chat_encryption_service.dart';
 
 class SeekerInboxScreen extends StatelessWidget {
   const SeekerInboxScreen({super.key});
@@ -78,9 +79,16 @@ class SeekerInboxScreen extends StatelessWidget {
             itemCount: docs.length,
             itemBuilder: (context, index) {
               final data = docs[index].data() as Map<String, dynamic>;
-              final kostTitle = data['kostTitle'] ?? '-';
-              final message = data['message'] ?? '-';
-              final reply = data['reply'];
+              final kostTitle = (data['kostTitle'] ?? '-').toString();
+              final rawMessage = (data['message'] ?? '-').toString();
+              final rawReply = data['reply']?.toString() ?? '';
+
+              final decryptedMessage =
+              ChatEncryptionService.decryptMessage(rawMessage);
+              final decryptedReply = rawReply.isNotEmpty
+                  ? ChatEncryptionService.decryptMessage(rawReply)
+                  : '';
+              final hasReply = decryptedReply.isNotEmpty;
 
               return Card(
                 margin: const EdgeInsets.only(bottom: 14),
@@ -107,21 +115,17 @@ class SeekerInboxScreen extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: reply != null && reply.toString().isNotEmpty
+                              color: hasReply
                                   ? Colors.green.withValues(alpha: 0.15)
                                   : Colors.orange.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              reply != null && reply.toString().isNotEmpty
-                                  ? 'Sudah Dibalas'
-                                  : 'Menunggu Balasan',
+                              hasReply ? 'Sudah Dibalas' : 'Menunggu Balasan',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: reply != null && reply.toString().isNotEmpty
-                                    ? Colors.green
-                                    : Colors.orange,
+                                color: hasReply ? Colors.green : Colors.orange,
                               ),
                             ),
                           ),
@@ -130,14 +134,18 @@ class SeekerInboxScreen extends StatelessWidget {
                       const Divider(height: 16),
                       const Text(
                         'Pertanyaan Anda:',
-                        style: TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        message,
+                        decryptedMessage,
                         style: const TextStyle(fontSize: 13),
                       ),
-                      if (reply != null && reply.toString().isNotEmpty) ...[
+                      if (hasReply) ...[
                         const SizedBox(height: 14),
                         Container(
                           width: double.infinity,
@@ -145,14 +153,20 @@ class SeekerInboxScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: Colors.green.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+                            border: Border.all(
+                              color: Colors.green.withValues(alpha: 0.3),
+                            ),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Row(
                                 children: [
-                                  Icon(Icons.support_agent_rounded, size: 14, color: Color(0xFF2D6A4F)),
+                                  Icon(
+                                    Icons.support_agent_rounded,
+                                    size: 14,
+                                    color: Color(0xFF2D6A4F),
+                                  ),
                                   SizedBox(width: 6),
                                   Text(
                                     'Balasan Pemilik Kos:',
@@ -166,8 +180,11 @@ class SeekerInboxScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                reply.toString(),
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                                decryptedReply,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ],
                           ),

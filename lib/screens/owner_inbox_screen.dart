@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import '../models/booking_model.dart';
 import '../providers/app_state.dart';
+import '../services/chat_encryption_service.dart';
 import '../services/firebase_service.dart';
 
 class OwnerInboxScreen extends StatelessWidget {
@@ -59,19 +59,40 @@ class OwnerInboxScreen extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const Divider(height: 20),
-            Text('• Nama Pemesan: ${booking.userName}', style: const TextStyle(fontSize: 13)),
+            Text(
+              '• Nama Pemesan: ${booking.userName}',
+              style: const TextStyle(fontSize: 13),
+            ),
             const SizedBox(height: 6),
-            Text('• Email: ${booking.userEmail}', style: const TextStyle(fontSize: 13)),
+            Text(
+              '• Email: ${booking.userEmail}',
+              style: const TextStyle(fontSize: 13),
+            ),
             const SizedBox(height: 6),
-            Text('• Gender: ${booking.seekerGender}', style: const TextStyle(fontSize: 13)),
+            Text(
+              '• Gender: ${booking.seekerGender}',
+              style: const TextStyle(fontSize: 13),
+            ),
             const SizedBox(height: 6),
-            Text('• Status Nikah: ${booking.seekerMarriageStatus}', style: const TextStyle(fontSize: 13)),
+            Text(
+              '• Status Nikah: ${booking.seekerMarriageStatus}',
+              style: const TextStyle(fontSize: 13),
+            ),
             const SizedBox(height: 6),
-            Text('• Kapasitas / Orang: ${booking.occupantsCount}', style: const TextStyle(fontSize: 13)),
+            Text(
+              '• Kapasitas / Orang: ${booking.occupantsCount}',
+              style: const TextStyle(fontSize: 13),
+            ),
             const SizedBox(height: 6),
-            Text('• Durasi Sewa: ${booking.durationMonths}', style: const TextStyle(fontSize: 13)),
+            Text(
+              '• Durasi Sewa: ${booking.durationMonths}',
+              style: const TextStyle(fontSize: 13),
+            ),
             const SizedBox(height: 6),
-            Text('• Rencana Masuk: ${booking.startDate}', style: const TextStyle(fontSize: 13)),
+            Text(
+              '• Rencana Masuk: ${booking.startDate}',
+              style: const TextStyle(fontSize: 13),
+            ),
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -133,12 +154,16 @@ class OwnerInboxScreen extends StatelessWidget {
                 messenger.showSnackBar(
                   SnackBar(
                     content: Text(
-                      ok ? 'Pengajuan sewa disetujui!' : 'Gagal menyetujui pengajuan.',
+                      ok
+                          ? 'Pengajuan sewa disetujui!'
+                          : 'Gagal menyetujui pengajuan.',
                     ),
                   ),
                 );
               },
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF2D6A4F)),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF2D6A4F),
+              ),
               child: const Text('Setujui'),
             ),
           ],
@@ -149,6 +174,8 @@ class OwnerInboxScreen extends StatelessWidget {
 
   void _showReplyDialog(BuildContext context, dynamic msg, AppState appState) {
     final replyController = TextEditingController();
+    final decryptedIncoming =
+    ChatEncryptionService.decryptMessage(msg.message.toString());
 
     showDialog(
       context: context,
@@ -171,8 +198,9 @@ class OwnerInboxScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                '"${msg.message}"',
-                style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
+                '"$decryptedIncoming"',
+                style:
+                const TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
               ),
             ),
             const SizedBox(height: 14),
@@ -263,11 +291,13 @@ class OwnerInboxScreen extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.inbox_outlined, size: 64, color: colors.outline),
+                  Icon(Icons.inbox_outlined,
+                      size: 64, color: colors.outline),
                   const SizedBox(height: 12),
                   const Text(
                     'Belum ada pesan chat dari pencari kos',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),
                   const Text(
@@ -283,6 +313,10 @@ class OwnerInboxScreen extends StatelessWidget {
               itemCount: messages.length,
               itemBuilder: (context, index) {
                 final msg = messages[index];
+                final decryptedText = ChatEncryptionService.decryptMessage(
+                  msg.message.toString(),
+                );
+
                 return Card(
                   margin: const EdgeInsets.only(bottom: 14),
                   shape: RoundedRectangleBorder(
@@ -310,7 +344,8 @@ class OwnerInboxScreen extends StatelessWidget {
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment:
+                                CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     msg.seekerName,
@@ -322,7 +357,8 @@ class OwnerInboxScreen extends StatelessWidget {
                                   const SizedBox(height: 2),
                                   Row(
                                     children: [
-                                      Icon(Icons.email_outlined, size: 12, color: colors.primary),
+                                      Icon(Icons.email_outlined,
+                                          size: 12, color: colors.primary),
                                       const SizedBox(width: 4),
                                       Expanded(
                                         child: Text(
@@ -342,7 +378,8 @@ class OwnerInboxScreen extends StatelessWidget {
                             ),
                             if (!msg.isRead)
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(
                                   color: Colors.red,
                                   borderRadius: BorderRadius.circular(10),
@@ -376,7 +413,7 @@ class OwnerInboxScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            msg.message,
+                            decryptedText,
                             style: const TextStyle(fontSize: 13),
                           ),
                         ),
@@ -385,11 +422,14 @@ class OwnerInboxScreen extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
                             OutlinedButton.icon(
-                              onPressed: () => _showReplyDialog(context, msg, appState),
-                              icon: const Icon(Icons.reply_rounded, size: 16),
+                              onPressed: () =>
+                                  _showReplyDialog(context, msg, appState),
+                              icon: const Icon(Icons.reply_rounded,
+                                  size: 16),
                               label: const Text('Balas Pesan'),
                               style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 8),
                                 minimumSize: const Size(0, 36),
                               ),
                             ),
@@ -413,7 +453,8 @@ class OwnerInboxScreen extends StatelessWidget {
                       child: Text(
                         'Gagal memuat pengajuan sewa: ${snapshot.error}',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.grey, fontSize: 13),
+                        style:
+                        const TextStyle(color: Colors.grey, fontSize: 13),
                       ),
                     ),
                   );
@@ -423,19 +464,22 @@ class OwnerInboxScreen extends StatelessWidget {
                   return const Center(child: CircularProgressIndicator());
                 }
 
-                final bookings =
-                (snapshot.data?.docs ?? []).map(_bookingFromDoc).toList();
+                final bookings = (snapshot.data?.docs ?? [])
+                    .map(_bookingFromDoc)
+                    .toList();
 
                 if (bookings.isEmpty) {
                   return Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.bookmark_border_rounded, size: 64, color: colors.outline),
+                        Icon(Icons.bookmark_border_rounded,
+                            size: 64, color: colors.outline),
                         const SizedBox(height: 12),
                         const Text(
                           'Belum ada pengajuan sewa masuk',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 4),
                         const Text(
@@ -471,17 +515,22 @@ class OwnerInboxScreen extends StatelessWidget {
                                   Expanded(
                                     child: Text(
                                       booking.kostTitle,
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 15),
                                     ),
                                   ),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
                                       color: booking.status == 'Disetujui'
                                           ? Colors.green.withValues(alpha: 0.15)
                                           : booking.status == 'Ditolak'
-                                          ? Colors.red.withValues(alpha: 0.15)
-                                          : Colors.orange.withValues(alpha: 0.15),
+                                          ? Colors.red
+                                          .withValues(alpha: 0.15)
+                                          : Colors.orange
+                                          .withValues(alpha: 0.15),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
@@ -502,22 +551,27 @@ class OwnerInboxScreen extends StatelessWidget {
                               const Divider(height: 16),
                               Row(
                                 children: [
-                                  const Icon(Icons.person_outline_rounded, size: 14, color: Colors.grey),
+                                  const Icon(Icons.person_outline_rounded,
+                                      size: 14, color: Colors.grey),
                                   const SizedBox(width: 6),
                                   Text(
                                     'Pencari: ${booking.userName}',
-                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                    style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600),
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 4),
                               Row(
                                 children: [
-                                  const Icon(Icons.email_outlined, size: 14, color: Colors.grey),
+                                  const Icon(Icons.email_outlined,
+                                      size: 14, color: Colors.grey),
                                   const SizedBox(width: 6),
                                   Text(
                                     'Email: ${booking.userEmail}',
-                                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                                    style: const TextStyle(
+                                        fontSize: 12, color: Colors.grey),
                                   ),
                                 ],
                               ),
@@ -531,13 +585,20 @@ class OwnerInboxScreen extends StatelessWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('• Gender: ${booking.seekerGender}', style: const TextStyle(fontSize: 12)),
+                                    Text('• Gender: ${booking.seekerGender}',
+                                        style: const TextStyle(fontSize: 12)),
                                     const SizedBox(height: 2),
-                                    Text('• Status Nikah: ${booking.seekerMarriageStatus}', style: const TextStyle(fontSize: 12)),
+                                    Text(
+                                        '• Status Nikah: ${booking.seekerMarriageStatus}',
+                                        style: const TextStyle(fontSize: 12)),
                                     const SizedBox(height: 2),
-                                    Text('• Kapasitas/Orang: ${booking.occupantsCount}', style: const TextStyle(fontSize: 12)),
+                                    Text(
+                                        '• Kapasitas/Orang: ${booking.occupantsCount}',
+                                        style: const TextStyle(fontSize: 12)),
                                     const SizedBox(height: 2),
-                                    Text('• Durasi: ${booking.durationMonths} (Masuk: ${booking.startDate})', style: const TextStyle(fontSize: 12)),
+                                    Text(
+                                        '• Durasi: ${booking.durationMonths} (Masuk: ${booking.startDate})',
+                                        style: const TextStyle(fontSize: 12)),
                                   ],
                                 ),
                               ),
@@ -547,10 +608,14 @@ class OwnerInboxScreen extends StatelessWidget {
                                 children: [
                                   Text(
                                     'Ketuk untuk kelola / konfirmasi',
-                                    style: TextStyle(fontSize: 11, color: colors.primary, fontStyle: FontStyle.italic),
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        color: colors.primary,
+                                        fontStyle: FontStyle.italic),
                                   ),
                                   const SizedBox(width: 4),
-                                  Icon(Icons.arrow_forward_ios_rounded, size: 12, color: colors.primary),
+                                  Icon(Icons.arrow_forward_ios_rounded,
+                                      size: 12, color: colors.primary),
                                 ],
                               ),
                             ],
@@ -574,7 +639,8 @@ class OwnerInboxScreen extends StatelessWidget {
                       child: Text(
                         'Gagal memuat pengaduan: ${snapshot.error}',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.grey, fontSize: 13),
+                        style:
+                        const TextStyle(color: Colors.grey, fontSize: 13),
                       ),
                     ),
                   );
@@ -587,8 +653,14 @@ class OwnerInboxScreen extends StatelessWidget {
                 final rawDocs = snapshot.data?.docs ?? [];
                 final docs = List<QueryDocumentSnapshot>.from(rawDocs)
                   ..sort((a, b) {
-                    final aTime = ((a.data() as Map<String, dynamic>)['createdAt'] as Timestamp?)?.toDate() ?? DateTime(2000);
-                    final bTime = ((b.data() as Map<String, dynamic>)['createdAt'] as Timestamp?)?.toDate() ?? DateTime(2000);
+                    final aTime = ((a.data() as Map<String, dynamic>)['createdAt']
+                    as Timestamp?)
+                        ?.toDate() ??
+                        DateTime(2000);
+                    final bTime = ((b.data() as Map<String, dynamic>)['createdAt']
+                    as Timestamp?)
+                        ?.toDate() ??
+                        DateTime(2000);
                     return bTime.compareTo(aTime);
                   });
 
@@ -597,11 +669,13 @@ class OwnerInboxScreen extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.report_gmailerrorred_outlined, size: 64, color: colors.outline),
+                        Icon(Icons.report_gmailerrorred_outlined,
+                            size: 64, color: colors.outline),
                         const SizedBox(height: 12),
                         const Text(
                           'Belum ada pengaduan dari pencari kos',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 4),
                         const Text(
@@ -620,12 +694,17 @@ class OwnerInboxScreen extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final data = docs[index].data() as Map<String, dynamic>;
                     final complaintId = docs[index].id;
-                    final kostName = data['kostName'] ?? '-';
-                    final seekerName = data['seekerName'] ?? '-';
-                    final seekerEmail = data['seekerEmail'] ?? '-';
-                    final category = data['category'] ?? '-';
-                    final detail = data['detail'] ?? '-';
-                    final status = data['status'] ?? 'Menunggu Tindakan';
+                    final kostName = (data['kostName'] ?? '-').toString();
+                    final seekerName = (data['seekerName'] ?? '-').toString();
+                    final seekerEmail = (data['seekerEmail'] ?? '-').toString();
+                    final category = (data['category'] ?? '-').toString();
+                    final rawDetail = (data['detail'] ?? '-').toString();
+                    final isEncrypted = data['isEncrypted'] == true;
+                    final detail = isEncrypted
+                        ? ChatEncryptionService.decryptMessage(rawDetail)
+                        : rawDetail;
+                    final status =
+                    (data['status'] ?? 'Menunggu Tindakan').toString();
 
                     return Card(
                       margin: const EdgeInsets.only(bottom: 14),
@@ -642,11 +721,14 @@ class OwnerInboxScreen extends StatelessWidget {
                                 Expanded(
                                   child: Text(
                                     '[$category] $kostName',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15),
                                   ),
                                 ),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 4),
                                   decoration: BoxDecoration(
                                     color: status == 'Selesai Ditangani'
                                         ? Colors.green.withValues(alpha: 0.15)
@@ -658,7 +740,9 @@ class OwnerInboxScreen extends StatelessWidget {
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
-                                      color: status == 'Selesai Ditangani' ? Colors.green : Colors.brown,
+                                      color: status == 'Selesai Ditangani'
+                                          ? Colors.green
+                                          : Colors.brown,
                                     ),
                                   ),
                                 ),
@@ -667,7 +751,8 @@ class OwnerInboxScreen extends StatelessWidget {
                             const Divider(height: 16),
                             Text(
                               'Pelapor: $seekerName ($seekerEmail)',
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                  fontSize: 13, fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 6),
                             Container(
@@ -677,7 +762,10 @@ class OwnerInboxScreen extends StatelessWidget {
                                 color: colors.surfaceContainerLow,
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: Text(detail, style: const TextStyle(fontSize: 13)),
+                              child: Text(
+                                detail,
+                                style: const TextStyle(fontSize: 13),
+                              ),
                             ),
                             if (status != 'Selesai Ditangani') ...[
                               const SizedBox(height: 12),
@@ -686,18 +774,23 @@ class OwnerInboxScreen extends StatelessWidget {
                                 children: [
                                   OutlinedButton.icon(
                                     onPressed: () async {
-                                      final messenger = ScaffoldMessenger.of(context);
-                                      await FirebaseService().updateComplaintStatus(
+                                      final messenger =
+                                      ScaffoldMessenger.of(context);
+                                      await FirebaseService()
+                                          .updateComplaintStatus(
                                         complaintId,
                                         'Selesai Ditangani',
                                       );
                                       messenger.showSnackBar(
                                         const SnackBar(
-                                          content: Text('Status pengaduan diperbarui menjadi Selesai.'),
+                                          content: Text(
+                                              'Status pengaduan diperbarui menjadi Selesai.'),
                                         ),
                                       );
                                     },
-                                    icon: const Icon(Icons.check_circle_outline_rounded, size: 16),
+                                    icon: const Icon(
+                                        Icons.check_circle_outline_rounded,
+                                        size: 16),
                                     label: const Text('Tandai Selesai'),
                                   ),
                                 ],

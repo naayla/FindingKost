@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
-
 import '../models/booking_model.dart';
 import '../models/kost_model.dart';
 import '../models/message_model.dart';
@@ -41,7 +40,8 @@ class DetailScreen extends StatelessWidget {
     );
   }
 
-  void _showBookingDialog(BuildContext context, Kost currentItem, {String initialDuration = '3 Bulan'}) {
+  void _showBookingDialog(BuildContext context, Kost currentItem,
+      {String initialDuration = '3 Bulan'}) {
     final appState = context.read<AppState>();
     final userName = appState.currentUser.name;
     final userEmail = appState.currentUser.email;
@@ -160,7 +160,6 @@ class DetailScreen extends StatelessWidget {
                   height: 48,
                   child: FilledButton(
                     onPressed: () async {
-                      // 1. Simpan ke AppState lokal
                       appState.addBooking(
                         BookingModel(
                           id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -179,7 +178,6 @@ class DetailScreen extends StatelessWidget {
                         ),
                       );
 
-                      // 2. Kirim ke Firestore (Collection bookings)
                       try {
                         await FirebaseService().submitBooking(
                           kostId: currentItem.id,
@@ -201,7 +199,9 @@ class DetailScreen extends StatelessWidget {
                         print('Gagal kirim ke Firestore: $e');
                       }
 
-                      Navigator.pop(sheetContext);
+                      if (sheetContext.mounted) {
+                        Navigator.pop(sheetContext);
+                      }
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
@@ -334,7 +334,8 @@ class DetailScreen extends StatelessWidget {
                       child: FilledButton(
                         onPressed: () {
                           Navigator.pop(sheetContext);
-                          _showBookingDialog(context, currentItem, initialDuration: durationStr);
+                          _showBookingDialog(context, currentItem,
+                              initialDuration: durationStr);
                         },
                         child: const Text('Ajukan Sewa'),
                       ),
@@ -476,24 +477,31 @@ class DetailScreen extends StatelessWidget {
             child: const Text('Batal'),
           ),
           FilledButton(
-            onPressed: () {
-              if (messageController.text.trim().isEmpty) return;
-              appState.sendOwnerMessage(
+            onPressed: () async {
+              final text = messageController.text.trim();
+              if (text.isEmpty) return;
+
+              await appState.sendOwnerMessage(
                 MessageModel(
                   id: DateTime.now().millisecondsSinceEpoch.toString(),
                   kostId: currentItem.id,
                   kostTitle: currentItem.title,
                   seekerName: user.name,
                   seekerEmail: user.email,
-                  message: messageController.text.trim(),
+                  message: text,
                   createdAt: DateTime.now(),
                   isRead: false,
                 ),
               );
-              Navigator.pop(dialogContext);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Pesan terkirim ke pemilik kos!')),
-              );
+
+              if (dialogContext.mounted) {
+                Navigator.pop(dialogContext);
+              }
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Pesan terkirim ke pemilik kos!')),
+                );
+              }
             },
             child: const Text('Kirim Pesan'),
           ),
@@ -514,7 +522,8 @@ class DetailScreen extends StatelessWidget {
 
     final currentUser = appState.currentUser;
     final isOwner = currentUser.role == UserRole.pemilikKost;
-    final isFavorite = appState.favoriteKosts.any((k) => k.id == currentItem.id);
+    final isFavorite =
+    appState.favoriteKosts.any((k) => k.id == currentItem.id);
     final reviews = appState.getReviewsForKost(currentItem.id);
 
     final categories = appState.categories;
