@@ -228,22 +228,43 @@ class OwnerInboxScreen extends StatelessWidget {
               final messenger = ScaffoldMessenger.of(context);
               Navigator.pop(dialogContext);
 
-              appState.markMessageAsRead(msg.id);
-              final ok = await FirebaseService().replyMessage(
-                messageId: msg.id,
-                replyText: text,
-              );
-
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text(
-                    ok
-                        ? 'Balasan berhasil dikirim ke ${msg.seekerName}!'
-                        : 'Gagal mengirim balasan.',
+              final msgId = (msg.id ?? '').toString().trim();
+              if (msgId.isEmpty) {
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text('Gagal mengirim balasan: ID pesan kosong.'),
+                    backgroundColor: Colors.red,
                   ),
-                  backgroundColor: ok ? const Color(0xFF2D6A4F) : Colors.red,
-                ),
-              );
+                );
+                return;
+              }
+
+              try {
+                appState.markMessageAsRead(msgId);
+                final ok = await FirebaseService().replyMessage(
+                  messageId: msgId,
+                  replyText: text,
+                );
+
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      ok
+                          ? 'Balasan berhasil dikirim ke ${msg.seekerName}!'
+                          : 'Gagal mengirim balasan.',
+                    ),
+                    backgroundColor: ok ? const Color(0xFF2D6A4F) : Colors.red,
+                  ),
+                );
+              } catch (e) {
+                debugPrint('Error replyMessage: $e');
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text('Gagal mengirim balasan: $e'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
             },
             style: FilledButton.styleFrom(
               backgroundColor: const Color(0xFF2D6A4F),
@@ -358,7 +379,8 @@ class OwnerInboxScreen extends StatelessWidget {
                                   Row(
                                     children: [
                                       Icon(Icons.email_outlined,
-                                          size: 12, color: colors.primary),
+                                          size: 12,
+                                          color: colors.primary),
                                       const SizedBox(width: 4),
                                       Expanded(
                                         child: Text(
@@ -527,8 +549,7 @@ class OwnerInboxScreen extends StatelessWidget {
                                       color: booking.status == 'Disetujui'
                                           ? Colors.green.withValues(alpha: 0.15)
                                           : booking.status == 'Ditolak'
-                                          ? Colors.red
-                                          .withValues(alpha: 0.15)
+                                          ? Colors.red.withValues(alpha: 0.15)
                                           : Colors.orange
                                           .withValues(alpha: 0.15),
                                       borderRadius: BorderRadius.circular(8),
